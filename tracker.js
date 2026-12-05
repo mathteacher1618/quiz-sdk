@@ -47,7 +47,7 @@
   async function loadClasses() {
     const select = document.getElementById('qt-class');
     try {
-      const res = await fetch(`${BASE_URL}/meta/classes?key=${AIzaSyC-d8-p8D2m3opTP8zE-spbcP87QDLmzM8}`);
+      const res = await fetch(`${BASE_URL}/meta/classes?key=${FIREBASE_API_KEY}`);
       if (!res.ok) throw new Error('Load failed');
       const data = await res.json();
       const values = data.fields?.list?.arrayValue?.values || [];
@@ -82,7 +82,7 @@
       verifiedStudent = null;
 
       try {
-        const res = await fetch(`${BASE_URL}/students/${encodeURIComponent(docId)}?key=${AIzaSyC-d8-p8D2m3opTP8zE-spbcP87QDLmzM8}`);
+        const res = await fetch(`${BASE_URL}/students/${encodeURIComponent(docId)}?key=${FIREBASE_API_KEY}`);
         if (res.status === 404) {
           status.style.color = '#dc2626';
           status.textContent = '找不到此學號，請檢查班別與學號是否正確。';
@@ -138,7 +138,7 @@
       };
 
       try {
-        const res = await fetch(`${BASE_URL}/quiz_records?key=${AIzaSyC-d8-p8D2m3opTP8zE-spbcP87QDLmzM8}`, {
+        const res = await fetch(`${BASE_URL}/quiz_records?key=${FIREBASE_API_KEY}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
