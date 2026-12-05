@@ -1,8 +1,8 @@
 (function () {
-  const sbcps-math-db = '貼上你的_projectId';
-  const AIzaSyC-d8-p8D2m3opTP8zE-spbcP87QDLmzM8 = '貼上你的_apiKey';
+  const FIREBASE_PROJECT_ID = 'sbcps-math-db';
+  const FIREBASE_API_KEY = 'AIzaSyC-d8-p8D2m3opTP8zE-spbcP87QDLmzM8';
 
-  const BASE_URL = `https://firestore.googleapis.com/v1/projects/${sbcps-math-db}/databases/(default)/documents`;
+  const BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
   const isSchoolMode = new URLSearchParams(window.location.search).get('mode') === 'school';
 
   let config = { containerId: '', quizId: '', quizTitle: '' };
