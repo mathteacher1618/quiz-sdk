@@ -332,14 +332,13 @@
 
       try {
         // 1. 合併現有班別清單並寫入 meta/classes
-        const existingSnap = await getDocs(collection(db, 'meta'));
-        existingSnap.forEach(d => {
-          if (d.id === 'classes' && Array.isArray(d.data().list)) {
-            d.data().list.forEach(c => classSet.add(c));
-          }
-        });
-        const sortedClasses = Array.from(classSet).sort();
-        await setDoc(doc(db, 'meta', 'classes'), { list: sortedClasses });
+const classDocRef = doc(db, 'meta', 'classes');
+const classSnap = await getDoc(classDocRef);
+if (classSnap.exists() && Array.isArray(classSnap.data().list)) {
+  classSnap.data().list.forEach(c => classSet.add(c));
+}
+const sortedClasses = Array.from(classSet).sort();
+await setDoc(classDocRef, { list: sortedClasses });
 
         // 2. 逐筆寫入 students/{班別}_{學號}
         for (const s of parsed) {
