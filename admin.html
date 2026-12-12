@@ -6,8 +6,8 @@
   <title>校內測驗成績與名單後台</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); max-width: 1200px; margin: 0 auto; }
-    .login-box { max-width: 380px; margin: 80px auto; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); max-width: 1280px; margin: 0 auto; }
+    .login-box { max-width: 400px; margin: 80px auto; }
     input, select, textarea, button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; }
     button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
     button:hover { background: #1d4ed8; }
@@ -22,19 +22,27 @@
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
     .stats { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
     .stat-item { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 18px; border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: left; }
     th { background: #f8fafc; position: sticky; top: 0; }
     textarea { width: 100%; box-sizing: border-box; min-height: 200px; line-height: 1.5; }
     .hidden { display: none; }
     .hint { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .badge-school { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: bold; }
   </style>
 </head>
 <body>
 
+  <!-- 錯誤畫面（找不到學校設定檔時顯示） -->
+  <div id="config-error-view" class="card login-box hidden">
+    <h2 style="margin-top:0; color:#dc2626;">⚠️ 無法載入學校設定</h2>
+    <p id="config-error-msg" style="color:#475569; line-height:1.6;"></p>
+  </div>
+
   <!-- 登入畫面 -->
-  <div id="login-view" class="card login-box">
-    <h2 style="margin-top:0;">🔐 老師後台登入</h2>
+  <div id="login-view" class="card login-box hidden">
+    <h2 style="margin-top:0; margin-bottom:6px;">🔐 老師後台登入</h2>
+    <p style="margin-top:0; margin-bottom:16px;"><span id="login-school-badge" class="badge-school">載入中...</span></p>
     <div style="display:flex; flex-direction:column; gap:12px;">
       <input type="email" id="login-email" placeholder="老師登入 Email">
       <input type="password" id="login-password" placeholder="密碼">
@@ -47,7 +55,7 @@
   <div id="dashboard-view" class="card hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
-        <h2 style="margin:0;">📊 校內測驗成績與學生名單後台</h2>
+        <h2 style="margin:0;">📊 校內測驗成績與學生名單後台 <span id="dash-school-badge" class="badge-school"></span></h2>
         <small id="current-user-email" style="color:#64748b;"></small>
       </div>
       <button type="button" id="btn-logout" class="btn-gray">登出</button>
@@ -79,14 +87,16 @@
           <thead>
             <tr>
               <th>提交時間</th>
+              <th>測驗代碼</th>
               <th>測驗名稱</th>
               <th>班別</th>
               <th>學號</th>
               <th>姓名</th>
-              <th>分數</th>
+              <th>答對題數</th>
+              <th>初階(對/題數)</th>
+              <th>中階(對/題數)</th>
+              <th>高階/星級/特階(對/題數)</th>
               <th>用時(秒)</th>
-              <th>答錯題目</th>
-              <th>詳細作答紀錄</th>
             </tr>
           </thead>
           <tbody id="records-body"></tbody>
@@ -119,20 +129,55 @@
       getFirestore, collection, getDocs, doc, getDoc, setDoc, query, orderBy, limit
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyC-d8-p8D2m3opTP8zE-spbcP87QDLmzM8",
-      authDomain: "sbcps-math-db.firebaseapp.com",
-      projectId: "sbcps-math-db"
-    };
+    function resolveSchoolKey() {
+      const mode = (new URLSearchParams(window.location.search).get('mode') || 'school_0').trim();
+      if (mode === 'school') return 'school_0';
+      const m = /^school_(\d+)$/.exec(mode);
+      if (m && Number(m[1]) >= 0 && Number(m[1]) <= 1023) return `school_${Number(m[1])}`;
+      return null;
+    }
 
-    const app = initializeApp(firebaseConfig);
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    function formatTier(correct, total) {
+      return total > 0 ? `${correct} / ${total}` : '-';
+    }
+
+    const schoolKey = resolveSchoolKey();
+    if (!schoolKey) {
+      document.getElementById('config-error-view').classList.remove('hidden');
+      document.getElementById('config-error-msg').textContent = '網址參數無效，請使用 ?mode=school_0 至 ?mode=school_1023。';
+      throw new Error('Invalid school key');
+    }
+
+    let schoolConfig;
+    try {
+      const res = await fetch(`./schools/${schoolKey}.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`找不到 ${schoolKey}.json 設定檔`);
+      schoolConfig = await res.json();
+    } catch (err) {
+      document.getElementById('config-error-view').classList.remove('hidden');
+      document.getElementById('config-error-msg').textContent = `讀取學校設定失敗（${schoolKey}）：${err.message}`;
+      throw err;
+    }
+
+    const schoolDisplay = schoolConfig.schoolName ? `${schoolConfig.schoolName} (${schoolKey})` : schoolKey;
+    document.getElementById('login-school-badge').textContent = schoolDisplay;
+    document.getElementById('dash-school-badge').textContent = schoolDisplay;
+
+    const app = initializeApp({
+      apiKey: schoolConfig.apiKey,
+      authDomain: schoolConfig.authDomain || `${schoolConfig.projectId}.firebaseapp.com`,
+      projectId: schoolConfig.projectId
+    });
     const auth = getAuth(app);
     const db = getFirestore(app);
 
     let allRecords = [];
     let filteredRecords = [];
 
-    // 監聽登入狀態
     onAuthStateChanged(auth, (user) => {
       if (user) {
         document.getElementById('login-view').classList.add('hidden');
@@ -145,8 +190,7 @@
       }
     });
 
-    // 登入
-    document.getElementById('btn-login').addEventListener('click', async () => {
+    async function handleLogin() {
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
       const errEl = document.getElementById('login-error');
@@ -157,12 +201,14 @@
       } catch {
         errEl.textContent = '登入失敗，請檢查 Email 與密碼是否正確。';
       }
-    });
+    }
 
-    // 登出
+    document.getElementById('btn-login').addEventListener('click', handleLogin);
+    document.getElementById('login-password').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
     document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
 
-    // 分頁切換
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -173,10 +219,9 @@
       });
     });
 
-    // 讀取答題紀錄
     async function loadRecords() {
       const tbody = document.getElementById('records-body');
-      tbody.innerHTML = '<tr><td colspan="9">載入資料中...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11">載入資料中...</td></tr>';
 
       try {
         const q = query(collection(db, 'quiz_records'), orderBy('created_at', 'desc'), limit(2000));
@@ -193,15 +238,19 @@
             studentName: data.student_name || '',
             correctCount: Number(data.correct_count || 0),
             totalQuestions: Number(data.total_questions || 0),
-            durationSeconds: Number(data.duration_seconds || 0),
-            wrongQuestions: data.wrong_questions || '',
-            details: data.details || ''
+            easyCorrect: Number(data.easy_correct || 0),
+            easyTotal: Number(data.easy_total || 0),
+            mediumCorrect: Number(data.medium_correct || 0),
+            mediumTotal: Number(data.medium_total || 0),
+            hardCorrect: Number(data.hard_correct || 0),
+            hardTotal: Number(data.hard_total || 0),
+            durationSeconds: Number(data.duration_seconds || 0)
           };
         });
         populateFilters();
         applyFilters();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" style="color:#dc2626;">讀取失敗：${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="color:#dc2626;">讀取失敗：${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -214,8 +263,8 @@
       const prevQ = qSel.value;
       const prevC = cSel.value;
 
-      qSel.innerHTML = '<option value="">全部測驗</option>' + quizzes.map(q => `<option value="${q}">${q}</option>`).join('');
-      cSel.innerHTML = '<option value="">全部班別</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+      qSel.innerHTML = '<option value="">全部測驗</option>' + quizzes.map(q => `<option value="${escapeHtml(q)}">${escapeHtml(q)}</option>`).join('');
+      cSel.innerHTML = '<option value="">全部班別</option>' + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
       qSel.value = prevQ;
       cSel.value = prevC;
@@ -239,19 +288,21 @@
     function renderTable() {
       const tbody = document.getElementById('records-body');
       if (filteredRecords.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b;">目前沒有符合條件的紀錄。</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="color:#64748b;">目前沒有符合條件的紀錄。</td></tr>';
       } else {
         tbody.innerHTML = filteredRecords.map(r => `
           <tr>
-            <td>${r.createdAt.toLocaleString('zh-HK')}</td>
-            <td>${r.quizTitle}</td>
-            <td>${r.className}</td>
-            <td>${r.studentNo}</td>
-            <td><strong>${r.studentName}</strong></td>
-            <td>${r.correctCount} / ${r.totalQuestions}</td>
+            <td>${escapeHtml(r.createdAt.toLocaleString('zh-HK'))}</td>
+            <td style="color:#64748b; font-size:12px;">${escapeHtml(r.quizId)}</td>
+            <td>${escapeHtml(r.quizTitle)}</td>
+            <td>${escapeHtml(r.className)}</td>
+            <td>${escapeHtml(r.studentNo)}</td>
+            <td><strong>${escapeHtml(r.studentName)}</strong></td>
+            <td><strong>${r.correctCount} / ${r.totalQuestions}</strong></td>
+            <td>${formatTier(r.easyCorrect, r.easyTotal)}</td>
+            <td>${formatTier(r.mediumCorrect, r.mediumTotal)}</td>
+            <td>${formatTier(r.hardCorrect, r.hardTotal)}</td>
             <td>${r.durationSeconds}</td>
-            <td style="color:#dc2626;">${r.wrongQuestions}</td>
-            <td style="font-size:12px; color:#475569; max-width:280px;">${r.details}</td>
           </tr>
         `).join('');
       }
@@ -273,24 +324,34 @@
       }
     }
 
-    // 匯出 CSV（附 UTF-8 BOM，Excel 開啟中文不亂碼）
+    // 匯出 CSV（獨立數字欄，避免 Excel 把 3/4 誤轉為日期）
     document.getElementById('btn-export').addEventListener('click', () => {
-      const headers = ['提交時間', '測驗代碼', '測驗名稱', '班別', '學號', '姓名', '答對題數', '總題數', '用時(秒)', '答錯題目', '詳細作答紀錄'];
+      const headers = [
+        '提交時間', '測驗代碼', '測驗名稱', '班別', '學號', '姓名',
+        '答對題數', '總題數',
+        '初階答對題數', '初階題數',
+        '中階答對題數', '中階題數',
+        '高階/星級/特階答對題數', '高階/星級/特階題數',
+        '用時(秒)'
+      ];
       const rows = filteredRecords.map(r => [
         r.createdAt.toLocaleString('zh-HK'),
         r.quizId, r.quizTitle, r.className, r.studentNo, r.studentName,
-        r.correctCount, r.totalQuestions, r.durationSeconds, r.wrongQuestions, r.details
+        r.correctCount, r.totalQuestions,
+        r.easyCorrect, r.easyTotal,
+        r.mediumCorrect, r.mediumTotal,
+        r.hardCorrect, r.hardTotal,
+        r.durationSeconds
       ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
 
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `測驗成績_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `測驗成績_${schoolKey}_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     });
 
-    // 批次匯入學生名單與更新班別清單
     document.getElementById('btn-import-roster').addEventListener('click', async () => {
       const rawText = document.getElementById('roster-input').value.trim();
       const statusEl = document.getElementById('import-status');
@@ -307,7 +368,6 @@
       const classSet = new Set();
 
       for (const line of lines) {
-        // 支援 Tab（Excel 複製）或逗號分隔
         const parts = line.includes('\t') ? line.split('\t') : line.split(',');
         if (parts.length < 3) continue;
         const className = parts[0].trim();
@@ -331,16 +391,14 @@
       statusEl.textContent = `正在匯入 ${parsed.length} 位學生...`;
 
       try {
-        // 1. 合併現有班別清單並寫入 meta/classes
-const classDocRef = doc(db, 'meta', 'classes');
-const classSnap = await getDoc(classDocRef);
-if (classSnap.exists() && Array.isArray(classSnap.data().list)) {
-  classSnap.data().list.forEach(c => classSet.add(c));
-}
-const sortedClasses = Array.from(classSet).sort();
-await setDoc(classDocRef, { list: sortedClasses });
+        const classDocRef = doc(db, 'meta', 'classes');
+        const classSnap = await getDoc(classDocRef);
+        if (classSnap.exists() && Array.isArray(classSnap.data().list)) {
+          classSnap.data().list.forEach(c => classSet.add(c));
+        }
+        const sortedClasses = Array.from(classSet).sort();
+        await setDoc(classDocRef, { list: sortedClasses });
 
-        // 2. 逐筆寫入 students/{班別}_{學號}
         for (const s of parsed) {
           const docId = `${s.className}_${s.studentNo}`;
           await setDoc(doc(db, 'students', docId), {
