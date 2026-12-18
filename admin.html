@@ -66,7 +66,6 @@
     .badge-warn { display: inline-block; background: #fef3c7; color: #92400e; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
     .badge-ok { display: inline-block; background: #d1fae5; color: #065f46; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
 
-    /* 數據分析網格 */
     .analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     @media (max-width: 960px) {
       .analytics-grid { grid-template-columns: 1fr; }
@@ -77,7 +76,6 @@
     .panel-header h3 { margin: 0; font-size: 16px; color: #0f172a; }
     .chart-wrap { position: relative; height: 270px; width: 100%; }
 
-    /* 確認視窗 Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
     .modal-card { background: #fff; border-radius: 12px; max-width: 480px; width: 100%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); }
     .modal-card h3 { margin-top: 0; margin-bottom: 10px; color: #0f172a; }
@@ -109,232 +107,240 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
         <h2 style="margin:0;">📊 校內測驗成績與教學分析後台 <span id="dash-school-badge" class="badge-school"></span></h2>
-        <small id="current-user-email" style="color:#64748b;"></small>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          <small id="current-user-email" style="color:#64748b;"></small>
+          <span id="role-badge" class="badge-school hidden"></span>
+        </div>
       </div>
       <button type="button" id="btn-logout" class="btn-gray">登出</button>
     </div>
 
-    <!-- 伺服器端查詢範圍控制（節省 Firebase 免費讀取額度） -->
-    <div class="query-panel">
-      <div class="query-row">
-        <strong style="font-size:14px;">📡 資料庫讀取範圍：</strong>
-        <select id="query-mode">
-          <option value="recent_30" selected>最近 30 天（省額度預設）</option>
-          <option value="recent_7">最近 7 天</option>
-          <option value="recent_90">最近 90 天</option>
-          <option value="custom_date">自訂日期區間</option>
-          <option value="by_quiz_id">指定測驗代碼 (quiz_id)</option>
-          <option value="latest_500">最新 500 筆（不限日期）</option>
-        </select>
-
-        <span id="custom-date-box" class="hidden" style="display:inline-flex; gap:6px; align-items:center;">
-          <input type="date" id="query-start-date">
-          <span>至</span>
-          <input type="date" id="query-end-date">
-        </span>
-
-        <span id="custom-quiz-box" class="hidden">
-          <input type="text" id="query-quiz-id" placeholder="輸入 quiz_id（如 math_u3）" style="width:210px;">
-        </span>
-
-        <button type="button" id="btn-fetch-db">從雲端載入</button>
-        <span id="db-fetch-status" style="font-size:13px; color:#475569;"></span>
-      </div>
+    <!-- 尚未設定權限時的提示 -->
+    <div id="no-role-view" class="warn-box hidden" style="margin-top:16px;">
+      <strong>⚠️ 帳號權限尚未完成設定</strong>
+      <p id="no-role-msg" style="margin:6px 0 0 0;"></p>
     </div>
 
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="records">📋 答題紀錄與清理</button>
-      <button type="button" class="tab-btn" data-tab="analytics">📈 教學數據分析與預警</button>
-      <button type="button" class="tab-btn" data-tab="roster">👥 批次匯入學生名單</button>
-    </div>
+    <!-- 有權限後才會顯示的主內容 -->
+    <div id="dashboard-content" class="hidden">
+      <!-- 伺服器端查詢範圍控制 -->
+      <div class="query-panel">
+        <div class="query-row">
+          <strong style="font-size:14px;">📡 資料庫讀取範圍：</strong>
+          <select id="query-mode">
+            <option value="recent_30" selected>最近 30 天（省額度預設）</option>
+            <option value="recent_7">最近 7 天</option>
+            <option value="recent_90">最近 90 天</option>
+            <option value="custom_date">自訂日期區間</option>
+            <option value="by_quiz_id">指定測驗代碼 (quiz_id)</option>
+            <option value="latest_500">最新 500 筆（不限日期）</option>
+          </select>
 
-    <!-- ==================== 分頁 1：答題紀錄查詢與刪除 ==================== -->
-    <div id="tab-records">
-      <div class="toolbar">
-        <select id="filter-quiz"><option value="">全部測驗名稱</option></select>
-        <select id="filter-class"><option value="">全部班別</option></select>
-        <input type="text" id="filter-search" placeholder="搜尋姓名或學號...">
-        <button type="button" id="btn-export" class="btn-green">匯出 CSV (Excel)</button>
-        <button type="button" id="btn-delete-selected" class="btn-red hidden">刪除已勾選 (<span id="selected-count">0</span>)</button>
-        <button type="button" id="btn-open-batch-clean" class="btn-amber">🗑️ 整批清理舊資料</button>
+          <span id="custom-date-box" class="hidden" style="display:inline-flex; gap:6px; align-items:center;">
+            <input type="date" id="query-start-date">
+            <span>至</span>
+            <input type="date" id="query-end-date">
+          </span>
+
+          <span id="custom-quiz-box" class="hidden">
+            <input type="text" id="query-quiz-id" placeholder="輸入 quiz_id（如 math_u3）" style="width:210px;">
+          </span>
+
+          <button type="button" id="btn-fetch-db">從雲端載入</button>
+          <span id="db-fetch-status" style="font-size:13px; color:#475569;"></span>
+        </div>
       </div>
 
-      <div class="stats">
-        <div class="stat-item"><small>篩選紀錄數</small><strong id="stat-count">0</strong></div>
-        <div class="stat-item"><small>平均正確率</small><strong id="stat-avg">0%</strong></div>
-        <div class="stat-item"><small>達標率 (≥60%)</small><strong id="stat-pass">0%</strong></div>
-        <div class="stat-item"><small>平均作答時間</small><strong id="stat-time">0 秒</strong></div>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="records">📋 答題紀錄查詢</button>
+        <button type="button" class="tab-btn" data-tab="analytics">📈 教學數據分析與預警</button>
+        <button type="button" class="tab-btn hidden" id="tab-btn-roster" data-tab="roster">👥 批次匯入學生名單</button>
       </div>
 
-      <div style="overflow-x:auto; max-height: 600px;">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:36px;"><input type="checkbox" id="select-all-rows" title="全選目前篩選結果"></th>
-              <th>提交時間</th>
-              <th>測驗代碼</th>
-              <th>測驗名稱</th>
-              <th>班別</th>
-              <th>學號</th>
-              <th>姓名</th>
-              <th>答對題數</th>
-              <th>正確率</th>
-              <th>初階(對/題數)</th>
-              <th>中階(對/題數)</th>
-              <th>高階/星級/特階</th>
-              <th>用時(秒)</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="records-body"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ==================== 分頁 2：教學數據分析與預警 ==================== -->
-    <div id="tab-analytics" class="hidden">
-      <div class="toolbar" style="background:#f8fafc; padding:10px 14px; border-radius:8px; border:1px solid var(--border);">
-        <strong style="font-size:14px;">🔍 分析範圍篩選：</strong>
-        <select id="analytics-filter-quiz"><option value="">全部測驗名稱</option></select>
-        <select id="analytics-filter-class"><option value="">全部班別</option></select>
-        <span id="analytics-scope-info" style="font-size:13px; color:#475569; margin-left:auto;"></span>
-      </div>
-
-      <div class="analytics-grid">
-        <!-- 1. 各班平均分對比 -->
-        <div class="panel-box">
-          <div class="panel-header">
-            <h3>1️⃣ 各班平均分對比</h3>
-            <span id="class-avg-badge" class="badge-school">0 班</span>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="chart-class-avg"></canvas>
-          </div>
-          <div style="overflow-x:auto; max-height:210px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>班別</th>
-                  <th>提交人次</th>
-                  <th>平均正確率</th>
-                  <th>最高 / 最低</th>
-                  <th>平均用時</th>
-                </tr>
-              </thead>
-              <tbody id="table-class-avg"></tbody>
-            </table>
-          </div>
+      <!-- ==================== 分頁 1：答題紀錄查詢與刪除 ==================== -->
+      <div id="tab-records">
+        <div class="toolbar">
+          <select id="filter-quiz"><option value="">全部測驗名稱</option></select>
+          <select id="filter-class"><option value="">全部班別</option></select>
+          <input type="text" id="filter-search" placeholder="搜尋姓名或學號...">
+          <button type="button" id="btn-export" class="btn-green">匯出 CSV (Excel)</button>
+          <button type="button" id="btn-delete-selected" class="btn-red hidden">刪除已勾選 (<span id="selected-count">0</span>)</button>
+          <button type="button" id="btn-open-batch-clean" class="btn-amber hidden">🗑️ 整批清理舊資料</button>
         </div>
 
-        <!-- 2. 初／中／高階弱點分布圖 -->
-        <div class="panel-box">
-          <div class="panel-header">
-            <h3>2️⃣ 初／中／高階弱點分布圖</h3>
-            <span class="badge-school">難度診斷</span>
-          </div>
-          <div id="tier-diagnosis-box" class="hint" style="margin-bottom:0; padding:8px 12px; font-size:13px;"></div>
-          <div class="chart-wrap" style="height:230px;">
-            <canvas id="chart-tier-weakness"></canvas>
-          </div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>題目階層</th>
-                  <th>總作答題數</th>
-                  <th>總答對題數</th>
-                  <th>平均正確率</th>
-                  <th>失分率（弱點度）</th>
-                </tr>
-              </thead>
-              <tbody id="table-tier-detail"></tbody>
-            </table>
-          </div>
+        <div class="stats">
+          <div class="stat-item"><small>篩選紀錄數</small><strong id="stat-count">0</strong></div>
+          <div class="stat-item"><small>平均正確率</small><strong id="stat-avg">0%</strong></div>
+          <div class="stat-item"><small>達標率 (≥60%)</small><strong id="stat-pass">0%</strong></div>
+          <div class="stat-item"><small>平均作答時間</small><strong id="stat-time">0 秒</strong></div>
         </div>
 
-        <!-- 3. 低分預警名單 -->
-        <div class="panel-box full-span">
-          <div class="panel-header">
-            <h3>3️⃣ 低分預警名單 <span id="warning-count-badge" class="badge-danger" style="margin-left:6px;">0 人次</span></h3>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <label for="warning-threshold" style="font-size:13px;">預警門檻（低於）：</label>
-              <input type="number" id="warning-threshold" value="60" min="1" max="100" style="width:72px;">
-              <span style="font-size:13px;">%</span>
-              <button type="button" id="btn-export-warning" class="btn-green btn-sm">匯出預警名單 CSV</button>
+        <div style="overflow-x:auto; max-height: 600px;">
+          <table>
+            <thead>
+              <tr>
+                <th id="th-select-col" class="hidden" style="width:36px;"><input type="checkbox" id="select-all-rows" title="全選目前篩選結果"></th>
+                <th>提交時間</th>
+                <th>測驗代碼</th>
+                <th>測驗名稱</th>
+                <th>班別</th>
+                <th>學號</th>
+                <th>姓名</th>
+                <th>答對題數</th>
+                <th>正確率</th>
+                <th>初階(對/題數)</th>
+                <th>中階(對/題數)</th>
+                <th>高階/星級/特階</th>
+                <th>用時(秒)</th>
+                <th id="th-action-col" class="hidden">操作</th>
+              </tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================== 分頁 2：教學數據分析與預警 ==================== -->
+      <div id="tab-analytics" class="hidden">
+        <div class="toolbar" style="background:#f8fafc; padding:10px 14px; border-radius:8px; border:1px solid var(--border);">
+          <strong style="font-size:14px;">🔍 分析範圍篩選：</strong>
+          <select id="analytics-filter-quiz"><option value="">全部測驗名稱</option></select>
+          <select id="analytics-filter-class"><option value="">全部班別</option></select>
+          <span id="analytics-scope-info" style="font-size:13px; color:#475569; margin-left:auto;"></span>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="panel-box">
+            <div class="panel-header">
+              <h3>1️⃣ 各班平均分對比</h3>
+              <span id="class-avg-badge" class="badge-school">0 班</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chart-class-avg"></canvas>
+            </div>
+            <div style="overflow-x:auto; max-height:210px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>班別</th>
+                    <th>提交人次</th>
+                    <th>平均正確率</th>
+                    <th>最高 / 最低</th>
+                    <th>平均用時</th>
+                  </tr>
+                </thead>
+                <tbody id="table-class-avg"></tbody>
+              </table>
             </div>
           </div>
-          <div style="overflow-x:auto; max-height:320px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>班別</th>
-                  <th>學號</th>
-                  <th>姓名</th>
-                  <th>測驗名稱</th>
-                  <th>得分 / 總題數</th>
-                  <th>正確率</th>
-                  <th>主要失分階層（弱點診斷）</th>
-                  <th>該生累計預警次數</th>
-                  <th>提交時間</th>
-                </tr>
-              </thead>
-              <tbody id="table-low-score"></tbody>
-            </table>
-          </div>
-        </div>
 
-        <!-- 4. 學生多次練習進步趨勢 -->
-        <div class="panel-box full-span">
-          <div class="panel-header">
-            <h3>4️⃣ 學生多次練習進步趨勢</h3>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-              <label style="font-size:13px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-                <input type="checkbox" id="only-multi-attempt" checked> 僅顯示練習 ≥ 2 次學生
-              </label>
-              <select id="trend-student-select" style="min-width:280px;"></select>
+          <div class="panel-box">
+            <div class="panel-header">
+              <h3>2️⃣ 初／中／高階弱點分布圖</h3>
+              <span class="badge-school">難度診斷</span>
+            </div>
+            <div id="tier-diagnosis-box" class="hint" style="margin-bottom:0; padding:8px 12px; font-size:13px;"></div>
+            <div class="chart-wrap" style="height:230px;">
+              <canvas id="chart-tier-weakness"></canvas>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>題目階層</th>
+                    <th>總作答題數</th>
+                    <th>總答對題數</th>
+                    <th>平均正確率</th>
+                    <th>失分率（弱點度）</th>
+                  </tr>
+                </thead>
+                <tbody id="table-tier-detail"></tbody>
+              </table>
             </div>
           </div>
-          <div id="trend-summary-box" class="hint" style="margin-bottom:0; padding:8px 12px; font-size:13px;"></div>
-          <div class="chart-wrap" style="height:280px;">
-            <canvas id="chart-student-trend"></canvas>
+
+          <div class="panel-box full-span">
+            <div class="panel-header">
+              <h3>3️⃣ 低分預警名單 <span id="warning-count-badge" class="badge-danger" style="margin-left:6px;">0 人次</span></h3>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <label for="warning-threshold" style="font-size:13px;">預警門檻（低於）：</label>
+                <input type="number" id="warning-threshold" value="60" min="1" max="100" style="width:72px;">
+                <span style="font-size:13px;">%</span>
+                <button type="button" id="btn-export-warning" class="btn-green btn-sm">匯出預警名單 CSV</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto; max-height:320px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>班別</th>
+                    <th>學號</th>
+                    <th>姓名</th>
+                    <th>測驗名稱</th>
+                    <th>得分 / 總題數</th>
+                    <th>正確率</th>
+                    <th>主要失分階層（弱點診斷）</th>
+                    <th>該生累計預警次數</th>
+                    <th>提交時間</th>
+                  </tr>
+                </thead>
+                <tbody id="table-low-score"></tbody>
+              </table>
+            </div>
           </div>
-          <div style="overflow-x:auto; max-height:260px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>練習次序</th>
-                  <th>提交時間</th>
-                  <th>測驗名稱</th>
-                  <th>得分</th>
-                  <th>總正確率</th>
-                  <th>較前次變化</th>
-                  <th>初階</th>
-                  <th>中階</th>
-                  <th>高階</th>
-                  <th>用時(秒)</th>
-                </tr>
-              </thead>
-              <tbody id="table-student-trend"></tbody>
-            </table>
+
+          <div class="panel-box full-span">
+            <div class="panel-header">
+              <h3>4️⃣ 學生多次練習進步趨勢</h3>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <label style="font-size:13px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                  <input type="checkbox" id="only-multi-attempt" checked> 僅顯示練習 ≥ 2 次學生
+                </label>
+                <select id="trend-student-select" style="min-width:280px;"></select>
+              </div>
+            </div>
+            <div id="trend-summary-box" class="hint" style="margin-bottom:0; padding:8px 12px; font-size:13px;"></div>
+            <div class="chart-wrap" style="height:280px;">
+              <canvas id="chart-student-trend"></canvas>
+            </div>
+            <div style="overflow-x:auto; max-height:260px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>練習次序</th>
+                    <th>提交時間</th>
+                    <th>測驗名稱</th>
+                    <th>得分</th>
+                    <th>總正確率</th>
+                    <th>較前次變化</th>
+                    <th>初階</th>
+                    <th>中階</th>
+                    <th>高階</th>
+                    <th>用時(秒)</th>
+                  </tr>
+                </thead>
+                <tbody id="table-student-trend"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ==================== 分頁 3：批次匯入學生名單 ==================== -->
-    <div id="tab-roster" class="hidden">
-      <div class="hint">
-        <strong>使用方式：</strong>直接從 Excel 複製「<strong>班別、學號、姓名</strong>」三欄貼到下方（支援 Tab 空白鍵或逗號分隔，每列一位學生）。系統會自動建立學生檔案並更新班別下拉選單（已升級為批次寫入，匯入更快速）。
-      </div>
+      <!-- ==================== 分頁 3：批次匯入學生名單（預設僅管理員可見） ==================== -->
+      <div id="tab-roster" class="hidden">
+        <div class="hint">
+          <strong>使用方式：</strong>直接從 Excel 複製「<strong>班別、學號、姓名</strong>」三欄貼到下方（支援 Tab 空白鍵或逗號分隔，每列一位學生）。系統會自動建立學生檔案並更新班別下拉選單（僅管理員或授權帳號可用）。
+        </div>
 
-      <textarea id="roster-input" placeholder="範例（可直接從 Excel 複製貼上）：
+        <textarea id="roster-input" placeholder="範例（可直接從 Excel 複製貼上）：
 3A	1	陳大文
 3A	2	李小明
 3B	1	張美玲"></textarea>
 
-      <div style="margin-top:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-        <button type="button" id="btn-import-roster" class="btn-green">開始匯入名單</button>
-        <span id="import-status" style="font-weight:bold;"></span>
+        <div style="margin-top:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <button type="button" id="btn-import-roster" class="btn-green">開始匯入名單</button>
+          <span id="import-status" style="font-weight:bold;"></span>
+        </div>
       </div>
     </div>
   </div>
@@ -370,7 +376,7 @@
           <input type="radio" name="clean-mode" value="current_filtered" checked style="margin-top:3px;">
           <span>
             <strong>方式 A：清理目前篩選出的紀錄</strong><br>
-            <small style="color:#64748b;">將刪除目前表格中篩選出的 <strong id="clean-filtered-count">0</strong> 筆紀錄（例如先篩選「測試測驗」再清理）。</small>
+            <small style="color:#64748b;">將刪除目前表格中篩選出的 <strong id="clean-filtered-count">0</strong> 筆紀錄。</small>
           </span>
         </label>
 
@@ -451,17 +457,22 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    // 狀態變數
+    let currentProfile = null;
+    let authSessionId = 0;
     let allRecords = [];
     let filteredRecords = [];
     let selectedIds = new Set();
     let currentTab = 'records';
+    let currentWarningList = [];
+    let groupedStudents = new Map();
 
     // Chart.js 實例快取
     let chartClassAvg = null;
     let chartTierWeakness = null;
     let chartStudentTrend = null;
 
-    // 初始化預設日期（最近 30 天）
+    // 初始化預設日期
     const todayStr = new Date().toISOString().slice(0, 10);
     const thirtyDaysAgoStr = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
     const oneYearAgoStr = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
@@ -469,15 +480,139 @@
     document.getElementById('query-end-date').value = todayStr;
     document.getElementById('clean-before-date').value = oneYearAgoStr;
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        document.getElementById('login-view').classList.add('hidden');
-        document.getElementById('dashboard-view').classList.remove('hidden');
-        document.getElementById('current-user-email').textContent = `目前登入：${user.email}`;
-        loadRecords();
+    // ==================== 權限讀取與介面控制 ====================
+    async function loadStaffProfile(user) {
+      const email = (user.email || '').trim().toLowerCase();
+      if (!email) return null;
+
+      const snap = await getDoc(doc(db, 'staff_roles', email));
+      if (!snap.exists()) return null;
+
+      const data = snap.data();
+      const role = String(data.role || 'teacher').trim().toLowerCase();
+      const isAdmin = role === 'admin';
+
+      return {
+        email,
+        name: String(data.name || '').trim(),
+        role,
+        isAdmin,
+        canDelete: isAdmin || data.can_delete === true,
+        canImportRoster: isAdmin || data.can_import_roster === true
+      };
+    }
+
+    function resetDashboardState() {
+      currentProfile = null;
+      allRecords = [];
+      filteredRecords = [];
+      selectedIds.clear();
+      groupedStudents.clear();
+      currentWarningList = [];
+      updateSelectedUI();
+      document.getElementById('records-body').innerHTML = '';
+      document.getElementById('table-class-avg').innerHTML = '';
+      document.getElementById('table-tier-detail').innerHTML = '';
+      document.getElementById('table-low-score').innerHTML = '';
+      document.getElementById('table-student-trend').innerHTML = '';
+      document.getElementById('db-fetch-status').textContent = '';
+      document.getElementById('role-badge').classList.add('hidden');
+      document.getElementById('role-badge').textContent = '';
+      document.getElementById('filter-quiz').value = '';
+      document.getElementById('filter-class').value = '';
+      document.getElementById('analytics-filter-quiz').value = '';
+      document.getElementById('analytics-filter-class').value = '';
+      document.getElementById('filter-search').value = '';
+      document.getElementById('import-status').textContent = '';
+      if (chartClassAvg) { chartClassAvg.destroy(); chartClassAvg = null; }
+      if (chartTierWeakness) { chartTierWeakness.destroy(); chartTierWeakness = null; }
+      if (chartStudentTrend) { chartStudentTrend.destroy(); chartStudentTrend = null; }
+    }
+
+    function switchTab(tab) {
+      if (tab === 'roster' && !currentProfile?.canImportRoster) return;
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      document.getElementById('tab-records').classList.toggle('hidden', tab !== 'records');
+      document.getElementById('tab-analytics').classList.toggle('hidden', tab !== 'analytics');
+      document.getElementById('tab-roster').classList.toggle('hidden', tab !== 'roster');
+
+      if (tab === 'analytics') {
+        renderAnalytics();
+      }
+    }
+
+    function applyRoleUI(profile) {
+      const roleBadge = document.getElementById('role-badge');
+      roleBadge.classList.remove('hidden');
+      if (profile.isAdmin) {
+        roleBadge.className = 'badge-school';
+        roleBadge.textContent = '管理員 (Admin)';
       } else {
+        const extras = [];
+        if (profile.canDelete) extras.push('可刪除');
+        if (profile.canImportRoster) extras.push('可匯入名單');
+        roleBadge.className = 'badge-ok';
+        roleBadge.textContent = extras.length > 0
+          ? `科任老師（全校檢閱｜${extras.join('、')}）`
+          : '科任老師（全校檢閱）';
+      }
+
+      document.getElementById('current-user-email').textContent = profile.name
+        ? `目前登入：${profile.name} (${profile.email})`
+        : `目前登入：${profile.email}`;
+
+      // 刪除權限 UI
+      document.getElementById('th-select-col').classList.toggle('hidden', !profile.canDelete);
+      document.getElementById('th-action-col').classList.toggle('hidden', !profile.canDelete);
+      document.getElementById('btn-open-batch-clean').classList.toggle('hidden', !profile.canDelete);
+
+      // 批次匯入學生名單分頁 UI
+      document.getElementById('tab-btn-roster').classList.toggle('hidden', !profile.canImportRoster);
+      switchTab('records');
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      const mySession = ++authSessionId;
+      resetDashboardState();
+
+      if (!user) {
         document.getElementById('login-view').classList.remove('hidden');
         document.getElementById('dashboard-view').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      document.getElementById('current-user-email').textContent = `目前登入：${user.email}`;
+      document.getElementById('dashboard-content').classList.add('hidden');
+      document.getElementById('no-role-view').classList.add('hidden');
+
+      try {
+        const profile = await loadStaffProfile(user);
+        if (mySession !== authSessionId) return;
+
+        if (!profile) {
+          const roleBadge = document.getElementById('role-badge');
+          roleBadge.className = 'badge-danger';
+          roleBadge.textContent = '尚未授權';
+          roleBadge.classList.remove('hidden');
+          document.getElementById('no-role-view').classList.remove('hidden');
+          document.getElementById('no-role-msg').textContent =
+            `帳號「${(user.email || '').toLowerCase()}」尚未新增至 Firestore 的 staff_roles 集合中，請聯絡管理員建立權限文件（文件 ID 須為全小寫 Email，欄位設定 role: "teacher" 或 "admin"）。`;
+          return;
+        }
+
+        currentProfile = profile;
+        document.getElementById('dashboard-content').classList.remove('hidden');
+        applyRoleUI(profile);
+        await loadRecords();
+      } catch (err) {
+        if (mySession !== authSessionId) return;
+        document.getElementById('no-role-view').classList.remove('hidden');
+        document.getElementById('no-role-msg').textContent = `讀取權限設定失敗：${err.message}`;
       }
     });
 
@@ -500,23 +635,10 @@
     });
     document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
 
-    // 分頁切換
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentTab = btn.dataset.tab;
-        document.getElementById('tab-records').classList.toggle('hidden', currentTab !== 'records');
-        document.getElementById('tab-analytics').classList.toggle('hidden', currentTab !== 'analytics');
-        document.getElementById('tab-roster').classList.toggle('hidden', currentTab !== 'roster');
-
-        if (currentTab === 'analytics') {
-          renderAnalytics();
-        }
-      });
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // 查詢模式切換 UI
     document.getElementById('query-mode').addEventListener('change', (e) => {
       const mode = e.target.value;
       document.getElementById('custom-date-box').classList.toggle('hidden', mode !== 'custom_date');
@@ -545,68 +667,80 @@
       };
     }
 
-    // 從 Firestore 依條件查詢（僅使用單一欄位索引，無需手動建立複合索引）
+    // ==================== 查詢 Firestore（單一欄位查詢，免複合索引） ====================
     async function loadRecords() {
+      if (!currentProfile) return;
+
       const tbody = document.getElementById('records-body');
       const statusEl = document.getElementById('db-fetch-status');
       const mode = document.getElementById('query-mode').value;
-      tbody.innerHTML = '<tr><td colspan="14">載入資料中...</td></tr>';
+      const colCount = currentProfile.canDelete ? 14 : 12;
+
+      const colRef = collection(db, 'quiz_records');
+      let q;
+
+      if (mode === 'recent_7' || mode === 'recent_30' || mode === 'recent_90') {
+        const days = mode === 'recent_7' ? 7 : (mode === 'recent_30' ? 30 : 90);
+        const startDate = new Date(Date.now() - days * 86400000);
+        q = query(colRef, where('created_at', '>=', startDate), orderBy('created_at', 'desc'), limit(1000));
+      } else if (mode === 'custom_date') {
+        const sVal = document.getElementById('query-start-date').value;
+        const eVal = document.getElementById('query-end-date').value;
+        if (!sVal || !eVal) {
+          alert('請選擇起始與結束日期。');
+          return;
+        }
+        if (sVal > eVal) {
+          alert('起始日期不能晚於結束日期。');
+          return;
+        }
+        const startDate = new Date(`${sVal}T00:00:00`);
+        const endDate = new Date(`${eVal}T23:59:59.999`);
+        q = query(colRef, where('created_at', '>=', startDate), where('created_at', '<=', endDate), orderBy('created_at', 'desc'), limit(1000));
+      } else if (mode === 'by_quiz_id') {
+        const targetQuizId = document.getElementById('query-quiz-id').value.trim();
+        if (!targetQuizId) {
+          alert('請先輸入要查詢的測驗代碼 (quiz_id)。');
+          statusEl.textContent = '';
+          return;
+        }
+        // 前端排序，無需手動建立複合索引
+        q = query(colRef, where('quiz_id', '==', targetQuizId), limit(1000));
+      } else {
+        q = query(colRef, orderBy('created_at', 'desc'), limit(500));
+      }
+
+      tbody.innerHTML = `<tr><td colspan="${colCount}">載入資料中...</td></tr>`;
       statusEl.textContent = '查詢雲端中...';
 
       try {
-        const colRef = collection(db, 'quiz_records');
-        let q;
-
-        if (mode === 'recent_7' || mode === 'recent_30' || mode === 'recent_90') {
-          const days = mode === 'recent_7' ? 7 : (mode === 'recent_30' ? 30 : 90);
-          const startDate = new Date(Date.now() - days * 86400000);
-          q = query(colRef, where('created_at', '>=', startDate), orderBy('created_at', 'desc'), limit(1000));
-        } else if (mode === 'custom_date') {
-          const sVal = document.getElementById('query-start-date').value;
-          const eVal = document.getElementById('query-end-date').value;
-          if (!sVal || !eVal) {
-            alert('請選擇起始與結束日期。');
-            return;
-          }
-          const startDate = new Date(`${sVal}T00:00:00`);
-          const endDate = new Date(`${eVal}T23:59:59.999`);
-          q = query(
-            colRef,
-            where('created_at', '>=', startDate),
-            where('created_at', '<=', endDate),
-            orderBy('created_at', 'desc'),
-            limit(1000)
-          );
-        } else if (mode === 'by_quiz_id') {
-          const targetQuizId = document.getElementById('query-quiz-id').value.trim();
-          if (!targetQuizId) {
-            alert('請先輸入要查詢的測驗代碼 (quiz_id)。');
-            statusEl.textContent = '';
-            return;
-          }
-          // 單一欄位 where 查詢後在前端排序，避免觸發 Firestore 複合索引錯誤
-          q = query(colRef, where('quiz_id', '==', targetQuizId), limit(1000));
-        } else {
-          q = query(colRef, orderBy('created_at', 'desc'), limit(500));
-        }
-
         const snap = await getDocs(q);
         allRecords = snap.docs.map(mapDocToRecord).sort((a, b) => b.createdAt - a.createdAt);
+
         selectedIds.clear();
         updateSelectedUI();
-
         statusEl.textContent = `✅ 本次讀取 ${allRecords.length} 筆紀錄`;
         populateFilters();
         applyFilters();
       } catch (err) {
+        console.error('loadRecords error:', err);
+        allRecords = [];
+        filteredRecords = [];
+        selectedIds.clear();
+        updateSelectedUI();
         statusEl.textContent = '❌ 查詢失敗';
-        tbody.innerHTML = `<tr><td colspan="14" style="color:#dc2626;">讀取失敗：${escapeHtml(err.message)}</td></tr>`;
+
+        const msg = String(err.message || '');
+        const extraHint = err.code === 'permission-denied'
+          ? '<br><small>💡 提示：權限不足，請確認更新後的 Firestore Rules 已發布，且你的帳號已存在於 <code>staff_roles</code> 集合中。</small>'
+          : '';
+        tbody.innerHTML = `<tr><td colspan="${colCount}" style="color:#dc2626;">讀取失敗：${escapeHtml(msg)}${extraHint}</td></tr>`;
       }
     }
 
     function populateFilters() {
-      const quizzes = [...new Set(allRecords.map(r => r.quizTitle).filter(Boolean))].sort();
-      const classes = [...new Set(allRecords.map(r => r.className).filter(Boolean))].sort();
+      const quizzes = [...new Set(allRecords.map(r => r.quizTitle).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-HK'));
+      const classes = [...new Set(allRecords.map(r => r.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-HK'));
 
       const qSel = document.getElementById('filter-quiz');
       const cSel = document.getElementById('filter-class');
@@ -642,7 +776,6 @@
         return true;
       });
 
-      // 清理不存在於目前篩選結果的勾選項目
       const validSet = new Set(filteredRecords.map(r => r.id));
       for (const id of selectedIds) {
         if (!validSet.has(id)) selectedIds.delete(id);
@@ -658,12 +791,16 @@
     function renderTable() {
       const tbody = document.getElementById('records-body');
       const selectAllBox = document.getElementById('select-all-rows');
+      const canDelete = Boolean(currentProfile?.canDelete);
+      const colCount = canDelete ? 14 : 12;
 
       if (filteredRecords.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="14" style="color:#64748b;">目前沒有符合條件的紀錄（可嘗試調整上方「資料庫讀取範圍」）。</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="${colCount}" style="color:#64748b;">目前沒有符合條件的紀錄（可嘗試調整上方「資料庫讀取範圍」）。</td></tr>`;
         selectAllBox.checked = false;
       } else {
-        selectAllBox.checked = filteredRecords.length > 0 && filteredRecords.every(r => selectedIds.has(r.id));
+        if (canDelete) {
+          selectAllBox.checked = filteredRecords.every(r => selectedIds.has(r.id));
+        }
         tbody.innerHTML = filteredRecords.map(r => {
           const pct = calcPct(r.correctCount, r.totalQuestions);
           const pctBadge = pct < 60
@@ -671,7 +808,7 @@
             : `<span class="badge-ok">${pct}%</span>`;
           return `
             <tr>
-              <td><input type="checkbox" class="row-check" data-id="${escapeHtml(r.id)}" ${selectedIds.has(r.id) ? 'checked' : ''}></td>
+              ${canDelete ? `<td><input type="checkbox" class="row-check" data-id="${escapeHtml(r.id)}" ${selectedIds.has(r.id) ? 'checked' : ''}></td>` : ''}
               <td>${escapeHtml(r.createdAt.toLocaleString('zh-HK'))}</td>
               <td style="color:#64748b; font-size:12px;">${escapeHtml(r.quizId)}</td>
               <td>${escapeHtml(r.quizTitle)}</td>
@@ -684,7 +821,7 @@
               <td>${formatTier(r.mediumCorrect, r.mediumTotal)}</td>
               <td>${formatTier(r.hardCorrect, r.hardTotal)}</td>
               <td>${r.durationSeconds}</td>
-              <td><button type="button" class="btn-outline-red btn-del-row" data-id="${escapeHtml(r.id)}">刪除</button></td>
+              ${canDelete ? `<td><button type="button" class="btn-outline-red btn-del-row" data-id="${escapeHtml(r.id)}">刪除</button></td>` : ''}
             </tr>
           `;
         }).join('');
@@ -714,10 +851,11 @@
     function updateSelectedUI() {
       const btn = document.getElementById('btn-delete-selected');
       document.getElementById('selected-count').textContent = selectedIds.size;
-      btn.classList.toggle('hidden', selectedIds.size === 0);
+      const show = Boolean(currentProfile?.canDelete) && selectedIds.size > 0;
+      btn.classList.toggle('hidden', !show);
     }
 
-    // ==================== 刪除功能（deleteDoc 與 writeBatch） ====================
+    // ==================== 刪除功能（僅管理員或 can_delete: true） ====================
     function showConfirmModal({ title, htmlDesc, requireKeyword = false, onConfirm }) {
       const modal = document.getElementById('confirm-modal');
       const kwWrap = document.getElementById('modal-keyword-wrap');
@@ -748,15 +886,15 @@
           await onConfirm();
           closeModal();
         } catch (err) {
-          alert(`刪除失敗：${err.message}\n（請確認 Firestore 安全性規則是否允許老師帳號執行 delete 操作）`);
+          alert(`刪除失敗：${err.message}`);
           confirmBtn.disabled = false;
           confirmBtn.textContent = '確認刪除';
         }
       };
     }
 
-    // 使用 writeBatch 分批刪除指定文件 ID 陣列（每批最多 450 筆）
     async function batchDeleteDocIds(ids) {
+      if (!currentProfile?.canDelete) return;
       const CHUNK_SIZE = 450;
       for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
         const batch = writeBatch(db);
@@ -773,36 +911,37 @@
       applyFilters();
     }
 
-    // 單筆刪除與勾選事件委派
     document.getElementById('records-body').addEventListener('click', (e) => {
+      if (!currentProfile?.canDelete) return;
       const delBtn = e.target.closest('.btn-del-row');
-      if (delBtn) {
-        const id = delBtn.dataset.id;
-        const rec = allRecords.find(r => r.id === id);
-        if (!rec) return;
+      if (!delBtn) return;
 
-        showConfirmModal({
-          title: '🗑️ 確認刪除此筆測試紀錄？',
-          htmlDesc: `
-            即將從雲端永久刪除以下紀錄：<br><br>
-            • <strong>學生：</strong>${escapeHtml(rec.className)} (${escapeHtml(rec.studentNo)}) ${escapeHtml(rec.studentName)}<br>
-            • <strong>測驗：</strong>${escapeHtml(rec.quizTitle)}<br>
-            • <strong>成績：</strong>${rec.correctCount} / ${rec.totalQuestions} (${calcPct(rec.correctCount, rec.totalQuestions)}%)<br>
-            • <strong>時間：</strong>${escapeHtml(rec.createdAt.toLocaleString('zh-HK'))}
-          `,
-          requireKeyword: false,
-          onConfirm: async () => {
-            await deleteDoc(doc(db, 'quiz_records', id));
-            allRecords = allRecords.filter(r => r.id !== id);
-            selectedIds.delete(id);
-            populateFilters();
-            applyFilters();
-          }
-        });
-      }
+      const id = delBtn.dataset.id;
+      const rec = allRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      showConfirmModal({
+        title: '🗑️ 確認刪除此筆測試紀錄？',
+        htmlDesc: `
+          即將從雲端永久刪除以下紀錄：<br><br>
+          • <strong>學生：</strong>${escapeHtml(rec.className)} (${escapeHtml(rec.studentNo)}) ${escapeHtml(rec.studentName)}<br>
+          • <strong>測驗：</strong>${escapeHtml(rec.quizTitle)}<br>
+          • <strong>成績：</strong>${rec.correctCount} / ${rec.totalQuestions} (${calcPct(rec.correctCount, rec.totalQuestions)}%)<br>
+          • <strong>時間：</strong>${escapeHtml(rec.createdAt.toLocaleString('zh-HK'))}
+        `,
+        requireKeyword: false,
+        onConfirm: async () => {
+          await deleteDoc(doc(db, 'quiz_records', id));
+          allRecords = allRecords.filter(r => r.id !== id);
+          selectedIds.delete(id);
+          populateFilters();
+          applyFilters();
+        }
+      });
     });
 
     document.getElementById('records-body').addEventListener('change', (e) => {
+      if (!currentProfile?.canDelete) return;
       const cb = e.target.closest('.row-check');
       if (!cb) return;
       const id = cb.dataset.id;
@@ -814,6 +953,7 @@
     });
 
     document.getElementById('select-all-rows').addEventListener('change', (e) => {
+      if (!currentProfile?.canDelete) return;
       if (e.target.checked) {
         filteredRecords.forEach(r => selectedIds.add(r.id));
       } else {
@@ -823,8 +963,8 @@
       renderTable();
     });
 
-    // 刪除已勾選多筆紀錄
     document.getElementById('btn-delete-selected').addEventListener('click', () => {
+      if (!currentProfile?.canDelete) return;
       const ids = Array.from(selectedIds);
       if (ids.length === 0) return;
       showConfirmModal({
@@ -837,8 +977,8 @@
       });
     });
 
-    // 整批清理舊資料視窗
     document.getElementById('btn-open-batch-clean').addEventListener('click', () => {
+      if (!currentProfile?.canDelete) return;
       document.getElementById('clean-filtered-count').textContent = filteredRecords.length;
       document.getElementById('batch-clean-modal').classList.remove('hidden');
     });
@@ -848,6 +988,7 @@
     });
 
     document.getElementById('batch-clean-next').addEventListener('click', async () => {
+      if (!currentProfile?.canDelete) return;
       const mode = document.querySelector('input[name="clean-mode"]:checked').value;
       document.getElementById('batch-clean-modal').classList.add('hidden');
 
@@ -872,22 +1013,26 @@
           return;
         }
         const cutoffDate = new Date(`${beforeStr}T00:00:00`);
-        const snap = await getDocs(
-          query(collection(db, 'quiz_records'), where('created_at', '<', cutoffDate), limit(1000))
-        );
-        if (snap.empty) {
-          alert(`雲端資料庫中沒有早於 ${beforeStr} 的舊紀錄。`);
-          return;
-        }
-        const targetIds = snap.docs.map(d => d.id);
-        showConfirmModal({
-          title: `⚠️ 確認清理 ${beforeStr} 之前的舊資料`,
-          htmlDesc: `系統在雲端找到 <strong>${targetIds.length}</strong> 筆早於 <strong>${beforeStr}</strong> 的舊紀錄。確認後將全數永久刪除。`,
-          requireKeyword: true,
-          onConfirm: async () => {
-            await batchDeleteDocIds(targetIds);
+        try {
+          const snap = await getDocs(
+            query(collection(db, 'quiz_records'), where('created_at', '<', cutoffDate), limit(1000))
+          );
+          if (snap.empty) {
+            alert(`雲端資料庫中沒有早於 ${beforeStr} 的舊紀錄。`);
+            return;
           }
-        });
+          const targetIds = snap.docs.map(d => d.id);
+          showConfirmModal({
+            title: `⚠️ 確認清理 ${beforeStr} 之前的舊資料`,
+            htmlDesc: `系統在雲端找到 <strong>${targetIds.length}</strong> 筆早於 <strong>${beforeStr}</strong> 的舊紀錄。確認後將全數永久刪除。`,
+            requireKeyword: true,
+            onConfirm: async () => {
+              await batchDeleteDocIds(targetIds);
+            }
+          });
+        } catch (err) {
+          alert(`查詢舊紀錄失敗：${err.message}`);
+        }
       }
     });
 
@@ -904,7 +1049,6 @@
       renderStudentTrend();
     }
 
-    // 1. 各班平均分對比
     function renderClassComparison() {
       const classMap = new Map();
       for (const r of filteredRecords) {
@@ -983,7 +1127,6 @@
       }
     }
 
-    // 2. 初／中／高階弱點分布圖
     function renderTierWeakness() {
       let easyC = 0, easyT = 0, medC = 0, medT = 0, hardC = 0, hardT = 0;
       for (const r of filteredRecords) {
@@ -998,8 +1141,7 @@
         { name: '高階/星級/特階', correct: hardC, total: hardT, acc: calcPct(hardC, hardT) }
       ].map(t => ({ ...t, loss: t.total > 0 ? 100 - t.acc : 0 }));
 
-      const tbody = document.getElementById('table-tier-detail');
-      tbody.innerHTML = tiers.map(t => `
+      document.getElementById('table-tier-detail').innerHTML = tiers.map(t => `
         <tr>
           <td><strong>${t.name}</strong></td>
           <td>${t.total}</td>
@@ -1026,18 +1168,8 @@
           data: {
             labels: tiers.map(t => t.name),
             datasets: [
-              {
-                label: '平均答對率 (%)',
-                data: tiers.map(t => t.total > 0 ? t.acc : 0),
-                backgroundColor: '#10b981',
-                borderRadius: 4
-              },
-              {
-                label: '失分率 / 弱點程度 (%)',
-                data: tiers.map(t => t.total > 0 ? t.loss : 0),
-                backgroundColor: '#ef4444',
-                borderRadius: 4
-              }
+              { label: '平均答對率 (%)', data: tiers.map(t => t.total > 0 ? t.acc : 0), backgroundColor: '#10b981', borderRadius: 4 },
+              { label: '失分率 / 弱點程度 (%)', data: tiers.map(t => t.total > 0 ? t.loss : 0), backgroundColor: '#ef4444', borderRadius: 4 }
             ]
           },
           options: {
@@ -1052,15 +1184,12 @@
       }
     }
 
-    // 3. 低分預警名單
-    let currentWarningList = [];
     function renderLowScoreWarning() {
       const threshold = Math.max(1, Math.min(100, Number(document.getElementById('warning-threshold').value) || 60));
       const lowRecords = filteredRecords
         .filter(r => r.totalQuestions > 0 && calcPct(r.correctCount, r.totalQuestions) < threshold)
         .sort((a, b) => (a.correctCount / a.totalQuestions) - (b.correctCount / b.totalQuestions));
 
-      // 統計每位學生累計低分次數
       const studentWarnCount = new Map();
       for (const r of lowRecords) {
         const key = `${r.className}_${r.studentNo}_${r.studentName}`;
@@ -1069,15 +1198,9 @@
 
       currentWarningList = lowRecords.map(r => {
         const tierNotes = [];
-        if (r.easyTotal > 0 && calcPct(r.easyCorrect, r.easyTotal) < threshold) {
-          tierNotes.push(`初階 ${calcPct(r.easyCorrect, r.easyTotal)}%`);
-        }
-        if (r.mediumTotal > 0 && calcPct(r.mediumCorrect, r.mediumTotal) < threshold) {
-          tierNotes.push(`中階 ${calcPct(r.mediumCorrect, r.mediumTotal)}%`);
-        }
-        if (r.hardTotal > 0 && calcPct(r.hardCorrect, r.hardTotal) < threshold) {
-          tierNotes.push(`高階 ${calcPct(r.hardCorrect, r.hardTotal)}%`);
-        }
+        if (r.easyTotal > 0 && calcPct(r.easyCorrect, r.easyTotal) < threshold) tierNotes.push(`初階 ${calcPct(r.easyCorrect, r.easyTotal)}%`);
+        if (r.mediumTotal > 0 && calcPct(r.mediumCorrect, r.mediumTotal) < threshold) tierNotes.push(`中階 ${calcPct(r.mediumCorrect, r.mediumTotal)}%`);
+        if (r.hardTotal > 0 && calcPct(r.hardCorrect, r.hardTotal) < threshold) tierNotes.push(`高階 ${calcPct(r.hardCorrect, r.hardTotal)}%`);
         const key = `${r.className}_${r.studentNo}_${r.studentName}`;
         return {
           ...r,
@@ -1130,9 +1253,6 @@
       a.click();
     });
 
-    // 4. 學生多次練習進步趨勢
-    let groupedStudents = new Map();
-
     function renderStudentTrend() {
       const onlyMulti = document.getElementById('only-multi-attempt').checked;
       const selectEl = document.getElementById('trend-student-select');
@@ -1142,13 +1262,7 @@
       for (const r of filteredRecords) {
         const key = `${r.className}__${r.studentNo}__${r.studentName}`;
         if (!groupedStudents.has(key)) {
-          groupedStudents.set(key, {
-            key,
-            className: r.className,
-            studentNo: r.studentNo,
-            studentName: r.studentName,
-            attempts: []
-          });
+          groupedStudents.set(key, { key, className: r.className, studentNo: r.studentNo, studentName: r.studentName, attempts: [] });
         }
         groupedStudents.get(key).attempts.push(r);
       }
@@ -1185,7 +1299,6 @@
       if (studentList.some(s => s.key === prevSelectedKey)) {
         selectEl.value = prevSelectedKey;
       }
-
       drawSelectedStudentChart();
     }
 
@@ -1239,43 +1352,10 @@
           data: {
             labels,
             datasets: [
-              {
-                label: '總正確率 (%)',
-                data: attempts.map(a => calcPct(a.correctCount, a.totalQuestions)),
-                borderColor: '#2563eb',
-                backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                borderWidth: 3,
-                tension: 0.25,
-                fill: true,
-                pointRadius: 5
-              },
-              {
-                label: '初階正確率 (%)',
-                data: attempts.map(a => a.easyTotal > 0 ? calcPct(a.easyCorrect, a.easyTotal) : null),
-                borderColor: '#10b981',
-                borderDash: [5, 5],
-                borderWidth: 2,
-                tension: 0.2,
-                spanGaps: true
-              },
-              {
-                label: '中階正確率 (%)',
-                data: attempts.map(a => a.mediumTotal > 0 ? calcPct(a.mediumCorrect, a.mediumTotal) : null),
-                borderColor: '#f59e0b',
-                borderDash: [5, 5],
-                borderWidth: 2,
-                tension: 0.2,
-                spanGaps: true
-              },
-              {
-                label: '高階正確率 (%)',
-                data: attempts.map(a => a.hardTotal > 0 ? calcPct(a.hardCorrect, a.hardTotal) : null),
-                borderColor: '#8b5cf6',
-                borderDash: [5, 5],
-                borderWidth: 2,
-                tension: 0.2,
-                spanGaps: true
-              }
+              { label: '總正確率 (%)', data: attempts.map(a => calcPct(a.correctCount, a.totalQuestions)), borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.12)', borderWidth: 3, tension: 0.25, fill: true, pointRadius: 5 },
+              { label: '初階正確率 (%)', data: attempts.map(a => a.easyTotal > 0 ? calcPct(a.easyCorrect, a.easyTotal) : null), borderColor: '#10b981', borderDash: [5, 5], borderWidth: 2, tension: 0.2, spanGaps: true },
+              { label: '中階正確率 (%)', data: attempts.map(a => a.mediumTotal > 0 ? calcPct(a.mediumCorrect, a.mediumTotal) : null), borderColor: '#f59e0b', borderDash: [5, 5], borderWidth: 2, tension: 0.2, spanGaps: true },
+              { label: '高階正確率 (%)', data: attempts.map(a => a.hardTotal > 0 ? calcPct(a.hardCorrect, a.hardTotal) : null), borderColor: '#8b5cf6', borderDash: [5, 5], borderWidth: 2, tension: 0.2, spanGaps: true }
             ]
           },
           options: {
@@ -1287,10 +1367,7 @@
             plugins: {
               tooltip: {
                 callbacks: {
-                  afterTitle: (items) => {
-                    const idx = items[0].dataIndex;
-                    return `測驗：${attempts[idx].quizTitle}`;
-                  }
+                  afterTitle: (items) => `測驗：${attempts[items[0].dataIndex].quizTitle}`
                 }
               }
             }
@@ -1330,8 +1407,13 @@
       a.click();
     });
 
-    // ==================== 批次匯入學生名單（升級 writeBatch） ====================
+    // ==================== 批次匯入學生名單（僅管理員或 can_import_roster: true） ====================
     document.getElementById('btn-import-roster').addEventListener('click', async () => {
+      if (!currentProfile?.canImportRoster) {
+        alert('只有管理員或已授權帳號可匯入學生名單。');
+        return;
+      }
+
       const rawText = document.getElementById('roster-input').value.trim();
       const statusEl = document.getElementById('import-status');
       const btn = document.getElementById('btn-import-roster');
