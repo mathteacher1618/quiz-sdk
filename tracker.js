@@ -1,5 +1,5 @@
 (function () {
-  const SDK_VERSION = '20261212-1'; // 每次更新 tracker-core.js 後修改此版本號
+  const SDK_VERSION = '20261219-1'; // 每次更新 tracker-core.js 後修改此版本號
   const SDK_BASE = 'https://mathteacher1618.github.io/quiz-sdk';
 
   const queue = [];
@@ -10,7 +10,7 @@
   window.QuizTracker = {
     init: function () { queue.push({ method: 'init', args: Array.from(arguments) }); },
     start: function () { queue.push({ method: 'start', args: Array.from(arguments), ts: Date.now() }); },
-    record: function () { queue.push({ method: 'record', args: Array.from(arguments) }); },
+    record: function () { queue.push({ method: 'record', args: Array.from(arguments), ts: Date.now() }); },
     finish: function () { queue.push({ method: 'finish', args: Array.from(arguments), ts: Date.now() }); }
   };
 

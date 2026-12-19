@@ -19,12 +19,24 @@
   let baseUrl = '';
   let configPromise = null;
 
-  let config = { containerId: 'quiz-submit-box', quizId: '', quizTitle: '' };
+  let config = {
+    containerId: 'quiz-submit-box',
+    quizId: '',
+    quizTitle: '',
+    grade: '',
+    topic: '',
+    unitTitle: ''
+  };
+  let currentGrade = '';
+  let currentTopic = '';
+  let currentUnitTitle = '';
+
   let startTime = null;
+  let lastRecordTime = null;
   let endTime = null;
   let sessionId = null;
   let hasSubmitted = false;
-  let recordMap = new Map(); // 以 qNo 去重，確保每題只記錄一次
+  let recordMap = new Map(); // 以 qNo 去重，首次作答計分並累計嘗試次數
   let verifiedStudent = null;
   let uiReady = false;
 
@@ -33,6 +45,15 @@
       return `sess_${window.crypto.randomUUID()}`;
     }
     return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function cleanText(val, maxLen) {
+    if (val === undefined || val === null) return '';
+    return String(val)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, maxLen);
   }
 
   function normalizeLevel(raw) {
@@ -83,12 +104,16 @@
     return configPromise;
   }
 
-  function ensureSession() {
+  function ensureSession(nowTs) {
+    const now = nowTs || Date.now();
     if (!sessionId) {
       sessionId = generateSessionId();
     }
     if (!startTime) {
-      startTime = Date.now();
+      startTime = now;
+    }
+    if (!lastRecordTime) {
+      lastRecordTime = startTime;
     }
   }
 
@@ -214,6 +239,34 @@
     return stats;
   }
 
+  function buildDetailsJson() {
+    const list = Array.from(recordMap.values()).map(r => {
+      const item = {
+        qNo: r.qNo,
+        level: r.level,
+        isCorrect: r.isCorrect,
+        sec: r.durationSeconds,
+        attempts: r.attempts || 1
+      };
+      if (r.questionText) item.questionText = r.questionText;
+      if (r.userAns) item.userAns = r.userAns;
+      if (r.correctAns) item.correctAns = r.correctAns;
+      return item;
+    });
+
+    const fullJson = JSON.stringify(list);
+    if (fullJson.length <= 50000) return fullJson;
+
+    // 保底：若極端情況文字過長，保留核心統計欄位避免寫入失敗
+    return JSON.stringify(list.map(r => ({
+      qNo: r.qNo,
+      level: r.level,
+      isCorrect: r.isCorrect,
+      sec: r.sec,
+      attempts: r.attempts
+    })));
+  }
+
   function bindEvents() {
     const verifyBtn = document.getElementById('qt-verify-btn');
     const submitBtn = document.getElementById('qt-submit-btn');
@@ -308,11 +361,15 @@
       const finishTs = endTime || Date.now();
       const durationSeconds = startTime ? Math.max(0, Math.round((finishTs - startTime) / 1000)) : 0;
 
+      // 共 19 個欄位（符合 Firestore 規則 data.keys().size() <= 20 上限）
       const payload = {
         fields: {
           created_at: { timestampValue: new Date().toISOString() },
-          quiz_id: { stringValue: String(config.quizId || '') },
-          quiz_title: { stringValue: String(config.quizTitle || '') },
+          quiz_id: { stringValue: cleanText(config.quizId, 100) },
+          quiz_title: { stringValue: cleanText(config.quizTitle, 100) },
+          grade: { stringValue: cleanText(currentGrade || config.grade, 30) },
+          topic: { stringValue: cleanText(currentTopic || config.topic, 50) },
+          unit_title: { stringValue: cleanText(currentUnitTitle || config.unitTitle, 100) },
           class_name: { stringValue: verifiedStudent.className },
           student_no: { stringValue: verifiedStudent.studentNo },
           student_name: { stringValue: verifiedStudent.studentName },
@@ -324,7 +381,8 @@
           medium_total: { integerValue: String(stats.mediumTotal) },
           hard_correct: { integerValue: String(stats.hardCorrect) },
           hard_total: { integerValue: String(stats.hardTotal) },
-          duration_seconds: { integerValue: String(durationSeconds) }
+          duration_seconds: { integerValue: String(durationSeconds) },
+          details_json: { stringValue: buildDetailsJson() }
         }
       };
 
@@ -366,6 +424,9 @@
   async function init(options) {
     try {
       config = { ...config, ...(options || {}) };
+      if (!currentGrade && config.grade) currentGrade = String(config.grade).trim();
+      if (!currentTopic && config.topic) currentTopic = String(config.topic).trim();
+      if (!currentUnitTitle && config.unitTitle) currentUnitTitle = String(config.unitTitle).trim();
       if (!isSchoolMode) return;
 
       await loadSchoolConfig();
@@ -380,10 +441,39 @@
     }
   }
 
-  function start(customStartTs) {
+  // 同時相容：
+  // 1) start()
+  // 2) start(timestampNumber)
+  // 3) start('單元三：常見互化組合')
+  // 4) start({ unitTitle: '單元三：常見互化組合', grade: 'P5', topic: '數' })
+  function start(optionsOrTs, customStartTs) {
     try {
       if (!isSchoolMode) return;
-      startTime = customStartTs || Date.now();
+      if (typeof optionsOrTs === 'number') {
+        startTime = optionsOrTs;
+        currentGrade = String(config.grade || '').trim();
+        currentTopic = String(config.topic || '').trim();
+        currentUnitTitle = String(config.unitTitle || '').trim();
+      } else if (typeof optionsOrTs === 'string') {
+        startTime = customStartTs || Date.now();
+        currentGrade = String(config.grade || '').trim();
+        currentTopic = String(config.topic || '').trim();
+        currentUnitTitle = optionsOrTs.trim();
+      } else if (optionsOrTs && typeof optionsOrTs === 'object') {
+        startTime = optionsOrTs.startTime || customStartTs || Date.now();
+        currentGrade = String(optionsOrTs.grade ?? config.grade ?? '').trim();
+        currentTopic = String(optionsOrTs.topic ?? config.topic ?? '').trim();
+        currentUnitTitle = String(
+          optionsOrTs.unitTitle ?? optionsOrTs.unit ?? optionsOrTs.unitName ?? config.unitTitle ?? ''
+        ).trim();
+      } else {
+        startTime = customStartTs || Date.now();
+        currentGrade = String(config.grade || '').trim();
+        currentTopic = String(config.topic || '').trim();
+        currentUnitTitle = String(config.unitTitle || '').trim();
+      }
+
+      lastRecordTime = startTime;
       endTime = null;
       sessionId = generateSessionId();
       hasSubmitted = false;
@@ -396,33 +486,60 @@
   }
 
   // 同時支援：
-  // 1) 新版 5 參數: record(qNo, questionText, userAns, isCorrect, level)
-  // 2) 舊版 4 參數: record(qNo, questionText, userAns, isCorrect)
-  // 3) 物件參數:    record({ qNo, isCorrect, level })
+  // 1) 物件參數（推薦）: record({ qNo, isCorrect, level, questionText, userAns, correctAns, durationSeconds })
+  // 2) 新版 5 參數:      record(qNo, questionText, userAns, isCorrect, level)
+  // 3) 舊版 4 參數:      record(qNo, questionText, userAns, isCorrect)
   function record(arg1, arg2, arg3, arg4, arg5) {
     try {
       if (!isSchoolMode) return;
-      ensureSession();
 
-      let qNo, isCorrect, levelRaw;
+      let qNo, isCorrect, levelRaw, questionRaw, userAnsRaw, correctAnsRaw, explicitSec, now;
+
       if (arg1 && typeof arg1 === 'object') {
+        now = typeof arg1.ts === 'number' ? arg1.ts : Date.now();
         qNo = arg1.qNo ?? (recordMap.size + 1);
         isCorrect = Boolean(arg1.isCorrect);
         levelRaw = arg1.level ?? arg1.difficulty ?? '';
+        questionRaw = arg1.questionText ?? arg1.question ?? '';
+        userAnsRaw = arg1.userAns ?? arg1.userAnswer ?? '';
+        correctAnsRaw = arg1.correctAns ?? arg1.correctAnswer ?? '';
+        explicitSec = arg1.durationSeconds ?? arg1.seconds ?? arg1.timeSpent;
       } else {
+        now = Date.now();
         qNo = arg1;
+        questionRaw = arg2;
+        userAnsRaw = arg3;
         isCorrect = Boolean(arg4);
         levelRaw = arg5;
       }
 
+      ensureSession(now);
       const key = String(qNo);
-      // 同一題號只記第一次作答，避免重複累計
-      if (recordMap.has(key)) return;
+
+      // 若同一題多次呼叫，維持以「首次作答」計算正確率與首次選項，僅累加嘗試次數並推進計時基準
+      if (recordMap.has(key)) {
+        const existing = recordMap.get(key);
+        existing.attempts = (existing.attempts || 1) + 1;
+        lastRecordTime = now;
+        return;
+      }
+
+      const hasExplicitSec = explicitSec !== undefined && explicitSec !== null && Number.isFinite(Number(explicitSec)) && Number(explicitSec) >= 0;
+      const qDuration = hasExplicitSec
+        ? Math.round(Number(explicitSec))
+        : Math.max(0, Math.round((now - (lastRecordTime || startTime || now)) / 1000));
+
+      lastRecordTime = now;
 
       recordMap.set(key, {
         qNo: key,
         isCorrect,
-        level: normalizeLevel(levelRaw)
+        level: normalizeLevel(levelRaw),
+        questionText: cleanText(questionRaw, 200),
+        userAns: cleanText(userAnsRaw, 120),
+        correctAns: cleanText(correctAnsRaw, 120),
+        durationSeconds: qDuration,
+        attempts: 1
       });
     } catch (e) {
       console.error('[QuizTracker] record error:', e);
@@ -445,9 +562,19 @@
   // 依序回放載入前暫存的呼叫
   const pending = window.__QuizTrackerQueue || [];
   for (const item of pending) {
-    if (item.method === 'start') realAPI.start(item.ts);
-    else if (item.method === 'finish') realAPI.finish(item.ts);
-    else if (typeof realAPI[item.method] === 'function') realAPI[item.method](...item.args);
+    if (item.method === 'start') {
+      realAPI.start(item.args?.[0], item.ts);
+    } else if (item.method === 'finish') {
+      realAPI.finish(item.ts);
+    } else if (item.method === 'record') {
+      if (item.args && item.args[0] && typeof item.args[0] === 'object') {
+        realAPI.record({ ...item.args[0], ts: item.args[0].ts ?? item.ts });
+      } else {
+        realAPI.record(...(item.args || []));
+      }
+    } else if (typeof realAPI[item.method] === 'function') {
+      realAPI[item.method](...(item.args || []));
+    }
   }
   window.__QuizTrackerQueue = [];
 })();
