@@ -23,10 +23,10 @@
     }
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #1e293b; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); max-width: 1460px; margin: 0 auto; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); max-width: 1520px; margin: 0 auto; }
     .login-box { max-width: 400px; margin: 80px auto; }
     input, select, textarea, button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; }
-    button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 500; transition: background 0.15s; }
+    button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 500; transition: background 0.15s, border-color 0.15s; }
     button:hover { background: var(--primary-hover); }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-green { background: var(--green); }
@@ -43,6 +43,10 @@
     .btn-outline-red:hover { background: #fef2f2; }
     .btn-outline-blue { background: #fff; color: var(--primary); border: 1px solid #bfdbfe; padding: 4px 10px; font-size: 12px; }
     .btn-outline-blue:hover { background: #eff6ff; }
+    .btn-outline-blue.active-btn { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-outline-amber { background: #fff; color: #b45309; border: 1px solid #fcd34d; padding: 4px 10px; font-size: 12px; }
+    .btn-outline-amber:hover { background: #fffbeb; }
+    .btn-outline-amber.active-btn { background: var(--amber); color: #fff; border-color: var(--amber); }
     .btn-sm { padding: 5px 10px; font-size: 13px; }
 
     .tabs { display: flex; gap: 8px; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -51,31 +55,60 @@
 
     .query-panel { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
     .query-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
     .toolbar select { max-width: 210px; }
+    .sort-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; padding: 8px 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+    .sort-bar select { font-size: 13px; padding: 5px 10px; }
+    .anomaly-cfg-panel { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: 13px; color: #78350f; }
+    .anomaly-cfg-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .anomaly-cfg-row input[type="number"] { width: 68px; padding: 4px 8px; font-size: 13px; }
 
     .stats { display: flex; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
-    .stat-item { background: #f8fafc; border: 1px solid var(--border); padding: 12px 18px; border-radius: 8px; min-width: 150px; }
+    .stat-item { background: #f8fafc; border: 1px solid var(--border); padding: 12px 18px; border-radius: 8px; min-width: 145px; }
     .stat-item small { display: block; color: #64748b; font-size: 12px; margin-bottom: 4px; }
     .stat-item strong { font-size: 18px; color: #0f172a; }
+    .stat-item.stat-clickable { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .stat-item.stat-clickable:hover { border-color: #f87171; background: #fef2f2; }
+    .stat-item.stat-has-anomaly { border-color: #fca5a5; background: #fef2f2; }
+    .stat-item.stat-has-anomaly strong { color: #b91c1c; }
 
     table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
     th, td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: middle; }
-    th { background: #f8fafc; position: sticky; top: 0; z-index: 1; }
+    th { background: #f8fafc; position: sticky; top: 0; z-index: 2; }
+    th.sortable { cursor: pointer; user-select: none; transition: background 0.15s; }
+    th.sortable:hover { background: #e2e8f0; }
+    .sort-arrow { font-size: 11px; color: #94a3b8; margin-left: 3px; }
+    th.sortable.active-sort { color: var(--primary); }
+    th.sortable.active-sort .sort-arrow { color: var(--primary); font-weight: bold; }
     tr:hover td { background: #f8fafc; }
+
+    /* 異常紀錄高亮樣式 */
+    tr.row-anomaly-danger td { background: #fef2f2; }
+    tr.row-anomaly-danger:hover td { background: #fee2e2; }
+    tr.row-anomaly-danger td:first-child { box-shadow: inset 4px 0 0 #dc2626; }
+    tr.row-anomaly-warn td { background: #fffbeb; }
+    tr.row-anomaly-warn:hover td { background: #fef3c7; }
+    tr.row-anomaly-warn td:first-child { box-shadow: inset 4px 0 0 #d97706; }
+
     .wrap-cell { white-space: normal; min-width: 140px; max-width: 260px; word-break: break-word; line-height: 1.4; }
+    .anomaly-cell { white-space: normal; min-width: 130px; max-width: 230px; line-height: 1.5; }
     .sub-text { font-size: 11px; color: #64748b; margin-top: 2px; }
 
     textarea { width: 100%; min-height: 200px; line-height: 1.5; }
     .hidden { display: none !important; }
     .hint { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
     .warn-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
+    .danger-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
     .badge-school { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: bold; }
     .badge-grade { display: inline-block; background: #ede9fe; color: #5b21b6; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
     .badge-topic { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
     .badge-danger { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
     .badge-warn { display: inline-block; background: #fef3c7; color: #92400e; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
     .badge-ok { display: inline-block; background: #d1fae5; color: #065f46; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: bold; }
+    .badge-flag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600; margin: 1px 3px 1px 0; cursor: help; }
+    .badge-flag-danger { background: #dc2626; color: #fff; }
+    .badge-flag-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .badge-flag-ok { color: #94a3b8; font-size: 12px; }
 
     .analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     @media (max-width: 960px) {
@@ -89,7 +122,7 @@
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
     .modal-card { background: #fff; border-radius: 12px; max-width: 480px; width: 100%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); max-height: 90vh; display: flex; flex-direction: column; }
-    .modal-card.modal-lg { max-width: 920px; }
+    .modal-card.modal-lg { max-width: 940px; }
     .modal-card h3 { margin-top: 0; margin-bottom: 10px; color: #0f172a; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
     .detail-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
@@ -179,11 +212,60 @@
           <select id="filter-quiz"><option value="">全部測驗名稱</option></select>
           <select id="filter-unit"><option value="">全部單元</option></select>
           <select id="filter-class"><option value="">全部班別</option></select>
-          <input type="text" id="filter-search" placeholder="搜尋姓名、學號或代碼..." style="width:180px;">
+          <select id="filter-anomaly" title="依異常作答偵測結果篩選">
+            <option value="">全部作答狀態</option>
+            <option value="any">⚠️ 僅顯示疑似異常</option>
+            <option value="danger">🚨 僅顯示高風險異常</option>
+            <option value="normal">✅ 僅顯示正常作答</option>
+          </select>
+          <input type="text" id="filter-search" placeholder="搜尋姓名、學號或代碼..." style="width:175px;">
           <button type="button" id="btn-export" class="btn-green">匯出成績 CSV</button>
           <button type="button" id="btn-export-details" class="btn-teal">匯出逐題明細 CSV</button>
           <button type="button" id="btn-delete-selected" class="btn-red hidden">刪除已勾選 (<span id="selected-count">0</span>)</button>
           <button type="button" id="btn-open-batch-clean" class="btn-amber hidden">🗑️ 整批清理舊資料</button>
+        </div>
+
+        <!-- 排序與異常偵測工具列 -->
+        <div class="sort-bar">
+          <strong>🔃 排序方式：</strong>
+          <select id="sort-mode">
+            <option value="time_desc" selected>提交時間（新 → 舊）</option>
+            <option value="time_asc">提交時間（舊 → 新）</option>
+            <option value="class_no_asc">班別 → 學號（小 → 大）</option>
+            <option value="student_no_asc">學號（小 → 大）</option>
+            <option value="student_no_desc">學號（大 → 小）</option>
+            <option value="pct_desc">正確率（高 → 低）</option>
+            <option value="pct_asc">正確率（低 → 高）</option>
+            <option value="duration_asc">用時（短 → 長）</option>
+            <option value="anomaly_first">異常紀錄優先</option>
+          </select>
+          <button type="button" id="btn-sort-class-no" class="btn-outline-blue btn-sm" title="先按班別，再按學號由小到大排序">🏫 班別→學號</button>
+          <button type="button" id="btn-sort-student-no" class="btn-outline-blue btn-sm" title="按學號排序（點擊可切換升冪／降冪）">🔢 學號排序 ▲</button>
+          <button type="button" id="btn-sort-anomaly" class="btn-outline-amber btn-sm" title="將疑似異常紀錄排在最上方">🚨 異常優先</button>
+          <span style="margin-left:auto; display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span id="anomaly-legend" style="font-size:12px; color:#64748b;">🔴 高風險　🟡 警示</span>
+            <button type="button" id="btn-toggle-anomaly-cfg" class="btn-outline-amber btn-sm">⚙️ 異常門檻設定</button>
+          </span>
+        </div>
+
+        <!-- 可收合異常偵測門檻設定 -->
+        <div id="anomaly-config-panel" class="anomaly-cfg-panel hidden">
+          <div style="font-weight:bold; margin-bottom:8px;">⚙️ 異常作答偵測門檻（修改後即時重新標記，設定自動保留於本機瀏覽器）</div>
+          <div class="anomaly-cfg-row">
+            <label>作答過短：平均每題少於 <input type="number" id="cfg-min-sec-per-q" value="1.0" min="0.2" max="10" step="0.1"> 秒</label>
+            <label>0 秒佔比過高：單題 0 秒 ≥ <input type="number" id="cfg-zero-sec-pct" value="50" min="10" max="100" step="5"> %</label>
+            <label>重複提交：同一學生 <input type="number" id="cfg-dup-minutes" value="5" min="1" max="60" step="1"> 分鐘內重交</label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+              <input type="checkbox" id="cfg-enable-fast-guess" checked> 提示「快且低分」（均 &lt; 2 秒且 &lt; 60%）
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+              <input type="checkbox" id="cfg-enable-consistency" checked> 檢查分數／明細一致性（防 F12 假分）
+            </label>
+            <button type="button" id="btn-reset-anomaly-cfg" class="btn-gray btn-sm">重設預設</button>
+          </div>
+          <div style="font-size:12px; color:#92400e; margin-top:6px;">
+            💡 小提示：高風險紅標（如總用時 0 秒、10 題少於 10 秒、60 秒內重複提交或數值不合邏輯）會優先提示；老師可先篩選「高風險異常」再一鍵勾選清理測試／假分紀錄。
+          </div>
         </div>
 
         <div class="stats">
@@ -192,6 +274,11 @@
           <div class="stat-item"><small>達標率 (≥60%)</small><strong id="stat-pass">0%</strong></div>
           <div class="stat-item"><small>平均作答時間</small><strong id="stat-time">0 秒</strong></div>
           <div class="stat-item"><small>含逐題明細紀錄</small><strong id="stat-details">0 筆</strong></div>
+          <div class="stat-item stat-clickable" id="stat-anomaly-card" title="點擊切換「僅顯示疑似異常」篩選">
+            <small>疑似異常紀錄（點擊篩選）</small>
+            <strong id="stat-anomaly">0 筆</strong>
+            <div class="sub-text" id="stat-anomaly-sub">高風險 0 ｜ 警示 0</div>
+          </div>
         </div>
 
         <div style="overflow-x:auto; max-height: 600px;">
@@ -199,20 +286,21 @@
             <thead>
               <tr>
                 <th id="th-select-col" class="hidden" style="width:36px;"><input type="checkbox" id="select-all-rows" title="全選目前篩選結果"></th>
-                <th>提交時間</th>
+                <th class="sortable" data-sort-col="time">提交時間<span class="sort-arrow">▼</span></th>
                 <th>年級</th>
                 <th>範疇</th>
                 <th>測驗名稱 / 代碼</th>
                 <th>單元名稱</th>
-                <th>班別</th>
-                <th>學號</th>
+                <th class="sortable" data-sort-col="class">班別<span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-sort-col="student_no">學號<span class="sort-arrow">↕</span></th>
                 <th>姓名</th>
                 <th>答對題數</th>
-                <th>正確率</th>
+                <th class="sortable" data-sort-col="pct">正確率<span class="sort-arrow">↕</span></th>
                 <th>初階</th>
                 <th>中階</th>
                 <th>高階/星級</th>
-                <th>用時(秒)</th>
+                <th class="sortable" data-sort-col="duration">用時(秒)<span class="sort-arrow">↕</span></th>
+                <th class="sortable" data-sort-col="anomaly">異常標記<span class="sort-arrow">↕</span></th>
                 <th>逐題明細</th>
                 <th id="th-action-col" class="hidden">操作</th>
               </tr>
@@ -231,6 +319,12 @@
           <select id="analytics-filter-quiz"><option value="">全部測驗名稱</option></select>
           <select id="analytics-filter-unit"><option value="">全部單元</option></select>
           <select id="analytics-filter-class"><option value="">全部班別</option></select>
+          <select id="analytics-filter-anomaly" title="可選擇僅分析正常作答，避免假分干擾統計">
+            <option value="">全部作答狀態</option>
+            <option value="any">⚠️ 僅顯示疑似異常</option>
+            <option value="danger">🚨 僅顯示高風險異常</option>
+            <option value="normal">✅ 僅顯示正常作答</option>
+          </select>
           <span id="analytics-scope-info" style="font-size:13px; color:#475569; margin-left:auto;"></span>
         </div>
 
@@ -406,6 +500,7 @@
         <button type="button" id="details-modal-export" class="btn-teal btn-sm">匯出此份明細 CSV</button>
       </div>
       <div id="details-modal-meta" class="detail-meta"></div>
+      <div id="details-modal-anomaly" class="hidden"></div>
       <div class="detail-scroll">
         <table>
           <thead>
@@ -519,6 +614,47 @@
       return '-';
     }
 
+    function parseItemSec(val) {
+      if (val === undefined || val === null) return null;
+      if (typeof val === 'string' && val.trim() === '') return null;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function formatDurationGap(sec) {
+      const s = Math.max(0, Math.round(sec));
+      if (s < 60) return `${s} 秒`;
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return rem > 0 ? `${m} 分 ${rem} 秒` : `${m} 分鐘`;
+    }
+
+    function normalizeStudentNo(raw) {
+      const s = String(raw ?? '').trim();
+      if (/^\d+$/.test(s)) return String(Number(s));
+      return s;
+    }
+
+    function compareClass(a, b) {
+      const ca = String(a ?? '').trim();
+      const cb = String(b ?? '').trim();
+      if (!ca && cb) return 1;
+      if (ca && !cb) return -1;
+      return ca.localeCompare(cb, 'zh-HK', { numeric: true });
+    }
+
+    function compareStudentNo(a, b) {
+      const sa = String(a ?? '').trim();
+      const sb = String(b ?? '').trim();
+      if (!sa && sb) return 1;
+      if (sa && !sb) return -1;
+      if (/^\d+$/.test(sa) && /^\d+$/.test(sb)) {
+        const diff = Number(sa) - Number(sb);
+        if (diff !== 0) return diff;
+      }
+      return sa.localeCompare(sb, 'zh-HK', { numeric: true });
+    }
+
     function parseDetailsJson(raw) {
       if (!raw) return [];
       try {
@@ -581,6 +717,54 @@
     let currentWarningList = [];
     let groupedStudents = new Map();
     let currentDetailRecord = null;
+    let anomalyMap = new Map(); // recordId -> { level, score, flags: [{ code, severity, label, detail }] }
+    let currentSortMode = 'time_desc';
+
+    // 異常偵測門檻設定（支援安全讀寫 localStorage）
+    const DEFAULT_ANOMALY_CFG = {
+      minSecPerQ: 1.0,       // 平均每題少於 1.0 秒（例如 10 題少於 10 秒）
+      zeroSecPct: 50,        // 單題用時 0 秒佔比 ≥ 50%
+      dupMinutes: 5,         // 同一學生 5 分鐘內重複提交同一測驗單元
+      enableFastGuess: true, // 快且低分提示（均 < 2 秒且正確率 < 60%）
+      enableConsistency: true // 分數／明細一致性檢查（抓 F12 假分）
+    };
+    const CFG_STORAGE_KEY = `quiz_admin_anomaly_cfg_${schoolKey}`;
+
+    function loadAnomalyCfg() {
+      try {
+        const raw = localStorage.getItem(CFG_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_ANOMALY_CFG };
+        const parsed = JSON.parse(raw);
+        return {
+          minSecPerQ: Math.max(0.2, Math.min(10, Number(parsed.minSecPerQ) || DEFAULT_ANOMALY_CFG.minSecPerQ)),
+          zeroSecPct: Math.max(10, Math.min(100, Number(parsed.zeroSecPct) || DEFAULT_ANOMALY_CFG.zeroSecPct)),
+          dupMinutes: Math.max(1, Math.min(60, Number(parsed.dupMinutes) || DEFAULT_ANOMALY_CFG.dupMinutes)),
+          enableFastGuess: parsed.enableFastGuess !== false,
+          enableConsistency: parsed.enableConsistency !== false
+        };
+      } catch {
+        return { ...DEFAULT_ANOMALY_CFG };
+      }
+    }
+
+    function saveAnomalyCfg(cfg) {
+      try {
+        localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(cfg));
+      } catch {
+        // 忽略無儲存空間或受限瀏覽環境
+      }
+    }
+
+    let anomalyCfg = loadAnomalyCfg();
+
+    function syncAnomalyCfgInputs() {
+      document.getElementById('cfg-min-sec-per-q').value = anomalyCfg.minSecPerQ;
+      document.getElementById('cfg-zero-sec-pct').value = anomalyCfg.zeroSecPct;
+      document.getElementById('cfg-dup-minutes').value = anomalyCfg.dupMinutes;
+      document.getElementById('cfg-enable-fast-guess').checked = anomalyCfg.enableFastGuess;
+      document.getElementById('cfg-enable-consistency').checked = anomalyCfg.enableConsistency;
+    }
+    syncAnomalyCfgInputs();
 
     // Chart.js 實例快取
     let chartClassAvg = null;
@@ -594,6 +778,198 @@
     document.getElementById('query-start-date').value = thirtyDaysAgoStr;
     document.getElementById('query-end-date').value = todayStr;
     document.getElementById('clean-before-date').value = oneYearAgoStr;
+
+    // ==================== 異常作答偵測引擎 ====================
+    function getAnomalyInfo(recordId) {
+      return anomalyMap.get(recordId) || { level: 'none', score: 0, flags: [] };
+    }
+
+    function addAnomalyFlag(mapEntry, flag) {
+      if (mapEntry.flags.some(f => f.code === flag.code)) return;
+      mapEntry.flags.push(flag);
+      const pts = flag.severity === 'danger' ? 10 : 3;
+      mapEntry.score += pts;
+      if (flag.severity === 'danger') {
+        mapEntry.level = 'danger';
+      } else if (mapEntry.level !== 'danger') {
+        mapEntry.level = 'warn';
+      }
+    }
+
+    function recomputeAnomalies() {
+      anomalyMap.clear();
+      const cfg = anomalyCfg;
+      const dupWindowSec = cfg.dupMinutes * 60;
+
+      for (const r of allRecords) {
+        const entry = { level: 'none', score: 0, flags: [] };
+        anomalyMap.set(r.id, entry);
+
+        const pct = calcPct(r.correctCount, r.totalQuestions);
+
+        // 1. 數值不合邏輯／分數明細不一致（抓 F12 假分）
+        if (cfg.enableConsistency) {
+          if (r.durationSeconds < 0 || r.correctCount < 0 || r.totalQuestions < 0 || r.correctCount > r.totalQuestions) {
+            addAnomalyFlag(entry, {
+              code: 'data_invalid',
+              severity: 'danger',
+              label: '🚨 數值異常',
+              detail: `得分(${r.correctCount}/${r.totalQuestions})或總用時(${r.durationSeconds}秒)不合邏輯，疑似 F12 竄改`
+            });
+          } else {
+            const tierOverflow =
+              (r.easyTotal > 0 && r.easyCorrect > r.easyTotal) ||
+              (r.mediumTotal > 0 && r.mediumCorrect > r.mediumTotal) ||
+              (r.hardTotal > 0 && r.hardCorrect > r.hardTotal);
+            if (tierOverflow) {
+              addAnomalyFlag(entry, {
+                code: 'tier_overflow',
+                severity: 'danger',
+                label: '🚨 分層異常',
+                detail: '初／中／高階答對題數大於該階層總題數，疑似資料被修改'
+              });
+            }
+          }
+
+          if (r.details && r.details.length > 0 && r.totalQuestions > 0 && r.details.length === r.totalQuestions) {
+            const detailCorrect = r.details.filter(it => Boolean(it.isCorrect)).length;
+            if (detailCorrect !== r.correctCount) {
+              addAnomalyFlag(entry, {
+                code: 'score_mismatch',
+                severity: 'danger',
+                label: '🚨 假分嫌疑',
+                detail: `總分顯示答對 ${r.correctCount} 題，但逐題明細僅答對 ${detailCorrect} 題，疑似修改成績`
+              });
+            }
+          }
+        }
+
+        // 2. 作答總時間過短（例如 10 題少於 10 秒）
+        if (r.totalQuestions > 0) {
+          const avgSec = r.durationSeconds / r.totalQuestions;
+          if (r.durationSeconds === 0) {
+            addAnomalyFlag(entry, {
+              code: 'zero_total',
+              severity: 'danger',
+              label: '⚡ 總用時0秒',
+              detail: `共 ${r.totalQuestions} 題但總用時為 0 秒，極可能是 F12 送分或腳本提交`
+            });
+          } else if (r.durationSeconds > 0 && avgSec < cfg.minSecPerQ) {
+            const avgText = avgSec.toFixed(1);
+            addAnomalyFlag(entry, {
+              code: 'too_fast',
+              severity: 'danger',
+              label: '⚡ 時間過短',
+              detail: `${r.totalQuestions} 題僅用 ${r.durationSeconds} 秒（平均 ${avgText} 秒/題，低於門檻 ${cfg.minSecPerQ} 秒/題）`
+            });
+          } else if (cfg.enableFastGuess && r.durationSeconds > 0 && avgSec < 2.0 && pct < 60 && r.totalQuestions >= 5) {
+            const avgText = avgSec.toFixed(1);
+            addAnomalyFlag(entry, {
+              code: 'fast_guess',
+              severity: 'warn',
+              label: '🎲 疑似亂猜',
+              detail: `${r.totalQuestions} 題僅用 ${r.durationSeconds} 秒（平均 ${avgText} 秒/題）且正確率僅 ${pct}%，疑似快速亂猜`
+            });
+          }
+        }
+
+        // 3. 單題用時 0 秒佔比過高（或單題負數秒）
+        if (r.details && r.details.length > 0) {
+          const validSecs = [];
+          let negCount = 0;
+          let zeroCount = 0;
+          for (const it of r.details) {
+            const s = parseItemSec(it.sec);
+            if (s === null) continue;
+            validSecs.push(s);
+            if (s < 0) negCount++;
+            else if (s === 0) zeroCount++;
+          }
+          if (negCount > 0) {
+            addAnomalyFlag(entry, {
+              code: 'negative_sec',
+              severity: 'danger',
+              label: '🚨 單題負數秒',
+              detail: `明細中有 ${negCount} 題單題用時為負數，疑似修改瀏覽器時間或 F12 竄改`
+            });
+          }
+          if (validSecs.length >= 3) {
+            const zPct = Math.round((zeroCount / validSecs.length) * 100);
+            if (zPct >= cfg.zeroSecPct) {
+              const isHigh = zPct >= Math.max(80, cfg.zeroSecPct) || (zPct >= cfg.zeroSecPct && pct >= 80);
+              addAnomalyFlag(entry, {
+                code: 'zero_sec_ratio',
+                severity: isHigh ? 'danger' : 'warn',
+                label: `⏱ 0秒題 ${zPct}%`,
+                detail: `共 ${zeroCount}/${validSecs.length} 題單題用時為 0 秒（佔比 ${zPct}% ≥ 門檻 ${cfg.zeroSecPct}%），疑似連點或自動作答`
+              });
+            }
+          }
+        }
+      }
+
+      // 4. 同一學生短時間重複提交（對比 allRecords，不受篩選影響）
+      const dupGroups = new Map();
+      for (const r of allRecords) {
+        const cls = String(r.className || '').trim();
+        const no = normalizeStudentNo(r.studentNo);
+        const name = String(r.studentName || '').trim();
+        if (!no && !name) continue;
+        const quizKey = `${String(r.quizId || r.quizTitle).trim()}__${String(r.unitTitle || '').trim()}`;
+        const key = `${cls}__${no}__${name}__${quizKey}`;
+        if (!dupGroups.has(key)) dupGroups.set(key, []);
+        dupGroups.get(key).push(r);
+      }
+
+      for (const list of dupGroups.values()) {
+        if (list.length < 2) continue;
+        list.sort((a, b) => a.createdAt - b.createdAt);
+        for (let i = 1; i < list.length; i++) {
+          const prev = list[i - 1];
+          const curr = list[i];
+          const diffSec = Math.round((curr.createdAt.getTime() - prev.createdAt.getTime()) / 1000);
+          if (diffSec >= 0 && diffSec <= dupWindowSec) {
+            const gapText = formatDurationGap(diffSec);
+            const isBurst = diffSec <= 60;
+            addAnomalyFlag(anomalyMap.get(curr.id), {
+              code: 'dup_submit',
+              severity: isBurst ? 'danger' : 'warn',
+              label: isBurst ? `🔁 ${gapText}重交` : `🔁 短時重交`,
+              detail: `同一學生在 ${gapText} 內重複提交同一單元（前次：${prev.createdAt.toLocaleTimeString('zh-HK')}，門檻 ${cfg.dupMinutes} 分鐘）`
+            });
+            addAnomalyFlag(anomalyMap.get(prev.id), {
+              code: 'dup_pair',
+              severity: 'warn',
+              label: '🔁 重複組',
+              detail: `此筆紀錄後 ${gapText} 有重複提交（後續：${curr.createdAt.toLocaleTimeString('zh-HK')}）`
+            });
+          }
+        }
+      }
+    }
+
+    function renderAnomalyBadgesHtml(recordId) {
+      const info = getAnomalyInfo(recordId);
+      if (!info.flags.length) {
+        return '<span class="badge-flag-ok">正常</span>';
+      }
+      return info.flags.map(f => {
+        const cls = f.severity === 'danger' ? 'badge-flag badge-flag-danger' : 'badge-flag badge-flag-warn';
+        return `<span class="${cls}" title="${escapeHtml(f.detail)}">${escapeHtml(f.label)}</span>`;
+      }).join('');
+    }
+
+    function getAnomalyStatusText(recordId) {
+      const info = getAnomalyInfo(recordId);
+      if (info.level === 'danger') return '高風險異常';
+      if (info.level === 'warn') return '警示';
+      return '正常';
+    }
+
+    function getAnomalyDetailText(recordId) {
+      const info = getAnomalyInfo(recordId);
+      return info.flags.map(f => f.detail).join('；');
+    }
 
     // ==================== 權限讀取與介面控制 ====================
     async function loadStaffProfile(user) {
@@ -625,6 +1001,10 @@
       groupedStudents.clear();
       currentWarningList = [];
       currentDetailRecord = null;
+      anomalyMap.clear();
+      currentSortMode = 'time_desc';
+      document.getElementById('sort-mode').value = 'time_desc';
+      updateSortUI();
       updateSelectedUI();
       document.getElementById('records-body').innerHTML = '';
       document.getElementById('table-class-avg').innerHTML = '';
@@ -635,11 +1015,14 @@
       document.getElementById('db-fetch-status').textContent = '';
       document.getElementById('role-badge').classList.add('hidden');
       document.getElementById('role-badge').textContent = '';
-      ['filter-grade', 'filter-topic', 'filter-quiz', 'filter-unit', 'filter-class',
-       'analytics-filter-grade', 'analytics-filter-topic', 'analytics-filter-quiz', 'analytics-filter-unit', 'analytics-filter-class'
+      ['filter-grade', 'filter-topic', 'filter-quiz', 'filter-unit', 'filter-class', 'filter-anomaly',
+       'analytics-filter-grade', 'analytics-filter-topic', 'analytics-filter-quiz', 'analytics-filter-unit', 'analytics-filter-class', 'analytics-filter-anomaly'
       ].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('filter-search').value = '';
       document.getElementById('import-status').textContent = '';
+      document.getElementById('stat-anomaly').textContent = '0 筆';
+      document.getElementById('stat-anomaly-sub').textContent = '高風險 0 ｜ 警示 0';
+      document.getElementById('stat-anomaly-card').classList.remove('stat-has-anomaly');
       if (chartClassAvg) { chartClassAvg.destroy(); chartClassAvg = null; }
       if (chartTierWeakness) { chartTierWeakness.destroy(); chartTierWeakness = null; }
       if (chartStudentTrend) { chartStudentTrend.destroy(); chartStudentTrend = null; }
@@ -795,7 +1178,7 @@
       const tbody = document.getElementById('records-body');
       const statusEl = document.getElementById('db-fetch-status');
       const mode = document.getElementById('query-mode').value;
-      const colCount = currentProfile.canDelete ? 17 : 15;
+      const colCount = currentProfile.canDelete ? 18 : 16;
 
       const colRef = collection(db, 'quiz_records');
       let q;
@@ -837,6 +1220,7 @@
       try {
         const snap = await getDocs(q);
         allRecords = snap.docs.map(mapDocToRecord).sort((a, b) => b.createdAt - a.createdAt);
+        recomputeAnomalies();
 
         selectedIds.clear();
         updateSelectedUI();
@@ -847,6 +1231,7 @@
         console.error('loadRecords error:', err);
         allRecords = [];
         filteredRecords = [];
+        anomalyMap.clear();
         selectedIds.clear();
         updateSelectedUI();
         statusEl.textContent = '❌ 查詢失敗';
@@ -900,26 +1285,129 @@
       setPairedOptions('filter-unit', 'analytics-filter-unit', '全部單元', units, prevU);
     }
 
+    // ==================== 排序控制 ====================
+    function sortRecords(list, mode) {
+      const arr = [...list];
+      arr.sort((a, b) => {
+        switch (mode) {
+          case 'time_asc':
+            return a.createdAt - b.createdAt;
+          case 'class_no_asc':
+            return compareClass(a.className, b.className) ||
+                   compareStudentNo(a.studentNo, b.studentNo) ||
+                   (b.createdAt - a.createdAt);
+          case 'student_no_asc':
+            return compareStudentNo(a.studentNo, b.studentNo) ||
+                   compareClass(a.className, b.className) ||
+                   (b.createdAt - a.createdAt);
+          case 'student_no_desc': {
+            const sa = String(a.studentNo ?? '').trim();
+            const sb = String(b.studentNo ?? '').trim();
+            if (!sa && sb) return 1;
+            if (sa && !sb) return -1;
+            return compareStudentNo(b.studentNo, a.studentNo) ||
+                   compareClass(a.className, b.className) ||
+                   (b.createdAt - a.createdAt);
+          }
+          case 'pct_desc': {
+            const pa = a.totalQuestions > 0 ? a.correctCount / a.totalQuestions : -1;
+            const pb = b.totalQuestions > 0 ? b.correctCount / b.totalQuestions : -1;
+            return (pb - pa) || (b.createdAt - a.createdAt);
+          }
+          case 'pct_asc': {
+            const pa = a.totalQuestions > 0 ? a.correctCount / a.totalQuestions : 2;
+            const pb = b.totalQuestions > 0 ? b.correctCount / b.totalQuestions : 2;
+            return (pa - pb) || (b.createdAt - a.createdAt);
+          }
+          case 'duration_asc':
+            return (a.durationSeconds - b.durationSeconds) || (b.createdAt - a.createdAt);
+          case 'anomaly_first': {
+            const sa = getAnomalyInfo(a.id).score;
+            const sb = getAnomalyInfo(b.id).score;
+            return (sb - sa) || (a.durationSeconds - b.durationSeconds) || (b.createdAt - a.createdAt);
+          }
+          case 'time_desc':
+          default:
+            return b.createdAt - a.createdAt;
+        }
+      });
+      return arr;
+    }
+
+    function setSortMode(mode) {
+      currentSortMode = mode;
+      document.getElementById('sort-mode').value = mode;
+      updateSortUI();
+      filteredRecords = sortRecords(filteredRecords, currentSortMode);
+      renderTable();
+    }
+
+    function updateSortUI() {
+      const m = currentSortMode;
+      document.getElementById('btn-sort-class-no').classList.toggle('active-btn', m === 'class_no_asc');
+      const noBtn = document.getElementById('btn-sort-student-no');
+      const isNoActive = m === 'student_no_asc' || m === 'student_no_desc';
+      noBtn.classList.toggle('active-btn', isNoActive);
+      noBtn.textContent = m === 'student_no_desc' ? '🔢 學號排序 ▼' : '🔢 學號排序 ▲';
+      document.getElementById('btn-sort-anomaly').classList.toggle('active-btn', m === 'anomaly_first');
+
+      document.querySelectorAll('th.sortable').forEach(th => {
+        const col = th.dataset.sortCol;
+        const arrow = th.querySelector('.sort-arrow');
+        th.classList.remove('active-sort');
+        if (arrow) arrow.textContent = '↕';
+
+        if (col === 'time' && (m === 'time_desc' || m === 'time_asc')) {
+          th.classList.add('active-sort');
+          arrow.textContent = m === 'time_desc' ? '▼' : '▲';
+        } else if (col === 'class' && m === 'class_no_asc') {
+          th.classList.add('active-sort');
+          arrow.textContent = '▲';
+        } else if (col === 'student_no' && (m === 'student_no_asc' || m === 'student_no_desc' || m === 'class_no_asc')) {
+          th.classList.add('active-sort');
+          arrow.textContent = m === 'student_no_desc' ? '▼' : '▲';
+        } else if (col === 'pct' && (m === 'pct_desc' || m === 'pct_asc')) {
+          th.classList.add('active-sort');
+          arrow.textContent = m === 'pct_desc' ? '▼' : '▲';
+        } else if (col === 'duration' && m === 'duration_asc') {
+          th.classList.add('active-sort');
+          arrow.textContent = '▲';
+        } else if (col === 'anomaly' && m === 'anomaly_first') {
+          th.classList.add('active-sort');
+          arrow.textContent = '▼';
+        }
+      });
+    }
+
     function applyFilters() {
       const gVal = document.getElementById('filter-grade').value;
       const tVal = document.getElementById('filter-topic').value;
       const qVal = document.getElementById('filter-quiz').value;
       const uVal = document.getElementById('filter-unit').value;
       const cVal = document.getElementById('filter-class').value;
+      const aVal = document.getElementById('filter-anomaly').value;
       const kw = document.getElementById('filter-search').value.trim().toLowerCase();
 
-      filteredRecords = allRecords.filter(r => {
+      const matched = allRecords.filter(r => {
         if (gVal && r.grade !== gVal) return false;
         if (tVal && r.topic !== tVal) return false;
         if (qVal && r.quizTitle !== qVal) return false;
         if (uVal && r.unitTitle !== uVal) return false;
         if (cVal && r.className !== cVal) return false;
+        if (aVal) {
+          const info = getAnomalyInfo(r.id);
+          if (aVal === 'any' && info.level === 'none') return false;
+          if (aVal === 'danger' && info.level !== 'danger') return false;
+          if (aVal === 'normal' && info.level !== 'none') return false;
+        }
         if (kw) {
           const hay = `${r.studentName} ${r.studentNo} ${r.quizId} ${r.unitTitle}`.toLowerCase();
           if (!hay.includes(kw)) return false;
         }
         return true;
       });
+
+      filteredRecords = sortRecords(matched, currentSortMode);
 
       const validSet = new Set(filteredRecords.map(r => r.id));
       for (const id of selectedIds) {
@@ -944,10 +1432,10 @@
       const tbody = document.getElementById('records-body');
       const selectAllBox = document.getElementById('select-all-rows');
       const canDelete = Boolean(currentProfile?.canDelete);
-      const colCount = canDelete ? 17 : 15;
+      const colCount = canDelete ? 18 : 16;
 
       if (filteredRecords.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${colCount}" style="color:#64748b;">目前沒有符合條件的紀錄（可嘗試調整上方「資料庫讀取範圍」）。</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colCount}" style="color:#64748b;">目前沒有符合條件的紀錄（可嘗試調整上方篩選條件或「資料庫讀取範圍」）。</td></tr>`;
         selectAllBox.checked = false;
       } else {
         if (canDelete) {
@@ -958,8 +1446,16 @@
           const pctBadge = pct < 60
             ? `<span class="badge-danger">${pct}%</span>`
             : `<span class="badge-ok">${pct}%</span>`;
+          const aInfo = getAnomalyInfo(r.id);
+          const rowClass = aInfo.level === 'danger'
+            ? 'row-anomaly-danger'
+            : (aInfo.level === 'warn' ? 'row-anomaly-warn' : '');
+          const durHtml = (aInfo.flags.some(f => f.code === 'too_fast' || f.code === 'zero_total' || f.code === 'data_invalid'))
+            ? `<strong style="color:#dc2626;">${r.durationSeconds} ⚡</strong>`
+            : escapeHtml(r.durationSeconds);
+
           return `
-            <tr>
+            <tr class="${rowClass}">
               ${canDelete ? `<td><input type="checkbox" class="row-check" data-id="${escapeHtml(r.id)}" ${selectedIds.has(r.id) ? 'checked' : ''}></td>` : ''}
               <td>${escapeHtml(r.createdAt.toLocaleString('zh-HK'))}</td>
               <td>${r.grade ? `<span class="badge-grade">${escapeHtml(r.grade)}</span>` : '-'}</td>
@@ -977,7 +1473,8 @@
               <td>${formatTier(r.easyCorrect, r.easyTotal)}</td>
               <td>${formatTier(r.mediumCorrect, r.mediumTotal)}</td>
               <td>${formatTier(r.hardCorrect, r.hardTotal)}</td>
-              <td>${r.durationSeconds}</td>
+              <td>${durHtml}</td>
+              <td class="anomaly-cell">${renderAnomalyBadgesHtml(r.id)}</td>
               <td>${renderDetailBtnHtml(r)}</td>
               ${canDelete ? `<td><button type="button" class="btn-outline-red btn-del-row" data-id="${escapeHtml(r.id)}">刪除</button></td>` : ''}
             </tr>
@@ -987,8 +1484,20 @@
 
       const count = filteredRecords.length;
       const withDetailsCount = filteredRecords.filter(r => r.details.length > 0).length;
+      let dangerCount = 0;
+      let warnCount = 0;
+      for (const r of filteredRecords) {
+        const lvl = getAnomalyInfo(r.id).level;
+        if (lvl === 'danger') dangerCount++;
+        else if (lvl === 'warn') warnCount++;
+      }
+      const totalAnomalies = dangerCount + warnCount;
+
       document.getElementById('stat-count').textContent = count;
       document.getElementById('stat-details').textContent = `${withDetailsCount} 筆`;
+      document.getElementById('stat-anomaly').textContent = `${totalAnomalies} 筆`;
+      document.getElementById('stat-anomaly-sub').textContent = `高風險 ${dangerCount} ｜ 警示 ${warnCount}`;
+      document.getElementById('stat-anomaly-card').classList.toggle('stat-has-anomaly', totalAnomalies > 0);
 
       if (count > 0) {
         const avgPct = Math.round(
@@ -1036,6 +1545,17 @@
         <span><strong>時間：</strong>${escapeHtml(rec.createdAt.toLocaleString('zh-HK'))}</span>
       `;
 
+      const aInfo = getAnomalyInfo(rec.id);
+      const aBox = document.getElementById('details-modal-anomaly');
+      if (aInfo.flags.length > 0) {
+        aBox.className = aInfo.level === 'danger' ? 'danger-box' : 'warn-box';
+        aBox.innerHTML = `<strong>${aInfo.level === 'danger' ? '🚨 偵測到高風險異常標記：' : '⚠️ 偵測到異常警示：'}</strong><ul style="margin:4px 0 0 18px; padding:0;">` +
+          aInfo.flags.map(f => `<li>${escapeHtml(f.detail)}</li>`).join('') + '</ul>';
+      } else {
+        aBox.className = 'hidden';
+        aBox.innerHTML = '';
+      }
+
       const tbody = document.getElementById('details-modal-body');
       if (!rec.details || rec.details.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">此筆紀錄沒有逐題明細資料。</td></tr>';
@@ -1043,9 +1563,14 @@
         tbody.innerHTML = rec.details.map((item, idx) => {
           const isOk = Boolean(item.isCorrect);
           const qNo = item.qNo ?? (idx + 1);
-          const secText = (item.sec !== undefined && item.sec !== null) ? `${item.sec} 秒` : '-';
+          const secVal = parseItemSec(item.sec);
+          const isAbnormalSec = secVal !== null && secVal <= 0;
+          const secText = secVal !== null
+            ? (secVal < 0 ? `<strong style="color:#dc2626;">${secVal} 秒 🚨</strong>` : (secVal === 0 ? `<strong style="color:#b45309;">0 秒 ⚡</strong>` : `${secVal} 秒`))
+            : '-';
+          const trCls = secVal !== null && secVal < 0 ? 'row-anomaly-danger' : (isAbnormalSec ? 'row-anomaly-warn' : '');
           return `
-            <tr>
+            <tr class="${trCls}">
               <td><strong>#${escapeHtml(qNo)}</strong></td>
               <td>${escapeHtml(formatLevelLabel(item.level))}</td>
               <td class="wrap-cell">${item.questionText ? escapeHtml(item.questionText) : '<span style="color:#94a3b8;">-</span>'}</td>
@@ -1053,7 +1578,7 @@
               <td class="wrap-cell">${item.correctAns ? escapeHtml(item.correctAns) : '<span style="color:#94a3b8;">-</span>'}</td>
               <td>${isOk ? '<span class="badge-ok">✅ 正確</span>' : '<span class="badge-danger">❌ 錯誤</span>'}</td>
               <td>${Number(item.attempts || 1)} 次</td>
-              <td>${escapeHtml(secText)}</td>
+              <td>${secText}</td>
             </tr>
           `;
         }).join('');
@@ -1077,11 +1602,12 @@
     document.getElementById('details-modal-export').addEventListener('click', () => {
       const r = currentDetailRecord;
       if (!r || !r.details.length) return;
-      const headers = ['提交時間', '年級', '範疇', '測驗名稱', '單元名稱', '班別', '學號', '姓名', '題號', '難度', '題目/題型', '學生作答', '正確答案', '是否答對', '嘗試次數', '單題用時(秒)'];
+      const headers = ['提交時間', '年級', '範疇', '測驗名稱', '單元名稱', '班別', '學號', '姓名', '異常狀態', '題號', '難度', '題目/題型', '學生作答', '正確答案', '是否答對', '嘗試次數', '單題用時(秒)'];
       const rows = r.details.map((item, idx) => [
         r.createdAt.toLocaleString('zh-HK'),
         r.grade, r.topic, r.quizTitle, r.unitTitle,
         r.className, r.studentNo, r.studentName,
+        getAnomalyStatusText(r.id),
         item.qNo ?? (idx + 1),
         formatLevelLabel(item.level),
         item.questionText || '',
@@ -1151,6 +1677,7 @@
       }
       const deletedSet = new Set(ids);
       allRecords = allRecords.filter(r => !deletedSet.has(r.id));
+      recomputeAnomalies();
       for (const id of ids) selectedIds.delete(id);
       populateFilters();
       applyFilters();
@@ -1178,6 +1705,7 @@
         onConfirm: async () => {
           await deleteDoc(doc(db, 'quiz_records', id));
           allRecords = allRecords.filter(r => r.id !== id);
+          recomputeAnomalies();
           selectedIds.delete(id);
           populateFilters();
           applyFilters();
@@ -1283,15 +1811,20 @@
 
     // ==================== 教學數據分析與視覺化 ====================
     function renderAnalytics() {
+      const aFilterVal = document.getElementById('filter-anomaly').value;
+      const aLabel = aFilterVal === 'normal' ? '僅正常作答' : (aFilterVal === 'any' ? '僅疑似異常' : (aFilterVal === 'danger' ? '僅高風險異常' : '含全部狀態'));
       const parts = [
         document.getElementById('filter-grade').value || '全部年級',
         document.getElementById('filter-topic').value || '全部範疇',
         document.getElementById('filter-quiz').value || '全部測驗',
         document.getElementById('filter-unit').value || '全部單元',
-        document.getElementById('filter-class').value || '全部班別'
+        document.getElementById('filter-class').value || '全部班別',
+        aLabel
       ];
+      const anomInScope = filteredRecords.filter(r => getAnomalyInfo(r.id).level !== 'none').length;
+      const anomNote = anomInScope > 0 ? `｜⚠️ 含 ${anomInScope} 筆疑似異常` : '';
       document.getElementById('analytics-scope-info').textContent =
-        `分析範圍：${parts.join(' ｜ ')}（共 ${filteredRecords.length} 筆）`;
+        `分析範圍：${parts.join(' ｜ ')}（共 ${filteredRecords.length} 筆${anomNote}）`;
 
       renderClassComparison();
       renderTierWeakness();
@@ -1322,7 +1855,7 @@
           avgPct: c.count ? Math.round(c.pctSum / c.count) : 0,
           avgTime: c.count ? Math.round(c.timeSum / c.count) : 0
         }))
-        .sort((a, b) => a.className.localeCompare(b.className, 'zh-HK', { numeric: true }));
+        .sort((a, b) => compareClass(a.className, b.className));
 
       document.getElementById('class-avg-badge').textContent = `${rows.length} 班`;
       const tbody = document.getElementById('table-class-avg');
@@ -1466,23 +1999,30 @@
       if (currentWarningList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="10" style="color:#059669;">🎉 目前篩選範圍內沒有低於 ${threshold}% 的預警紀錄！</td></tr>`;
       } else {
-        tbody.innerHTML = currentWarningList.map(r => `
-          <tr>
-            <td>${escapeHtml(r.className)}</td>
-            <td>${escapeHtml(r.studentNo)}</td>
-            <td><strong>${escapeHtml(r.studentName)}</strong></td>
-            <td class="wrap-cell">
-              <div><strong>${escapeHtml(r.quizTitle)}</strong></div>
-              ${r.unitTitle ? `<div class="sub-text">${escapeHtml(r.unitTitle)}</div>` : ''}
-            </td>
-            <td>${r.correctCount} / ${r.totalQuestions}</td>
-            <td><span class="badge-danger">${r.pct}%</span></td>
-            <td><span class="badge-warn">${escapeHtml(r.weaknessSummary)}</span></td>
-            <td>${r.warnTimes > 1 ? `<strong style="color:#dc2626;">${r.warnTimes} 次</strong>` : '1 次'}</td>
-            <td>${renderDetailBtnHtml(r)}</td>
-            <td>${escapeHtml(r.createdAt.toLocaleString('zh-HK'))}</td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = currentWarningList.map(r => {
+          const aInfo = getAnomalyInfo(r.id);
+          const inlineFlag = aInfo.flags.length > 0
+            ? `<div style="margin-top:2px;">${renderAnomalyBadgesHtml(r.id)}</div>`
+            : '';
+          return `
+            <tr class="${aInfo.level === 'danger' ? 'row-anomaly-danger' : (aInfo.level === 'warn' ? 'row-anomaly-warn' : '')}">
+              <td>${escapeHtml(r.className)}</td>
+              <td>${escapeHtml(r.studentNo)}</td>
+              <td><strong>${escapeHtml(r.studentName)}</strong></td>
+              <td class="wrap-cell">
+                <div><strong>${escapeHtml(r.quizTitle)}</strong></div>
+                ${r.unitTitle ? `<div class="sub-text">${escapeHtml(r.unitTitle)}</div>` : ''}
+                ${inlineFlag}
+              </td>
+              <td>${r.correctCount} / ${r.totalQuestions}</td>
+              <td><span class="badge-danger">${r.pct}%</span></td>
+              <td><span class="badge-warn">${escapeHtml(r.weaknessSummary)}</span></td>
+              <td>${r.warnTimes > 1 ? `<strong style="color:#dc2626;">${r.warnTimes} 次</strong>` : '1 次'}</td>
+              <td>${renderDetailBtnHtml(r)}</td>
+              <td>${escapeHtml(r.createdAt.toLocaleString('zh-HK'))}</td>
+            </tr>
+          `;
+        }).join('');
       }
     }
 
@@ -1493,10 +2033,11 @@
         alert('目前沒有低分預警名單可匯出。');
         return;
       }
-      const headers = ['班別', '學號', '姓名', '年級', '範疇', '測驗名稱', '單元名稱', '答對題數', '總題數', '正確率(%)', '主要失分階層', '累計預警次數', '提交時間'];
+      const headers = ['班別', '學號', '姓名', '年級', '範疇', '測驗名稱', '單元名稱', '答對題數', '總題數', '正確率(%)', '主要失分階層', '累計預警次數', '異常狀態', '異常說明', '提交時間'];
       const rows = currentWarningList.map(r => [
         r.className, r.studentNo, r.studentName, r.grade, r.topic, r.quizTitle, r.unitTitle,
         r.correctCount, r.totalQuestions, r.pct, r.weaknessSummary, r.warnTimes,
+        getAnomalyStatusText(r.id), getAnomalyDetailText(r.id),
         r.createdAt.toLocaleString('zh-HK')
       ]);
       downloadCsv(`低分預警名單_${schoolKey}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
@@ -1528,8 +2069,8 @@
       }
 
       studentList.sort((a, b) =>
-        a.className.localeCompare(b.className, 'zh-HK', { numeric: true }) ||
-        String(a.studentNo).localeCompare(String(b.studentNo), undefined, { numeric: true })
+        compareClass(a.className, b.className) ||
+        compareStudentNo(a.studentNo, b.studentNo)
       );
 
       if (studentList.length === 0) {
@@ -1575,8 +2116,12 @@
             ? `<span class="badge-ok">+${diff}% ↗</span>`
             : (diff < 0 ? `<span class="badge-danger">${diff}% ↘</span>` : '<span style="color:#64748b;">0% →</span>');
         }
+        const aInfo = getAnomalyInfo(a.id);
+        const flagIcon = aInfo.flags.length > 0
+          ? ` <span title="${escapeHtml(getAnomalyDetailText(a.id))}" style="cursor:help;">${aInfo.level === 'danger' ? '🚨' : '⚠️'}</span>`
+          : '';
         return `
-          <tr>
+          <tr class="${aInfo.level === 'danger' ? 'row-anomaly-danger' : (aInfo.level === 'warn' ? 'row-anomaly-warn' : '')}">
             <td><strong>第 ${idx + 1} 次</strong></td>
             <td>${escapeHtml(a.createdAt.toLocaleString('zh-HK'))}</td>
             <td>${escapeHtml(a.quizTitle)}</td>
@@ -1587,7 +2132,7 @@
             <td>${formatTier(a.easyCorrect, a.easyTotal)}</td>
             <td>${formatTier(a.mediumCorrect, a.mediumTotal)}</td>
             <td>${formatTier(a.hardCorrect, a.hardTotal)}</td>
-            <td>${a.durationSeconds}</td>
+            <td>${a.durationSeconds}${flagIcon}</td>
             <td>${renderDetailBtnHtml(a)}</td>
           </tr>
         `;
@@ -1661,8 +2206,9 @@
             const wa = String(item.userAns || '').trim();
             if (wa) stat.wrongAnsCounts.set(wa, (stat.wrongAnsCounts.get(wa) || 0) + 1);
           }
-          if (item.sec !== undefined && item.sec !== null && Number.isFinite(Number(item.sec))) {
-            stat.secSum += Number(item.sec);
+          const secVal = parseItemSec(item.sec);
+          if (secVal !== null) {
+            stat.secSum += secVal;
             stat.secCount++;
           }
         }
@@ -1716,7 +2262,7 @@
     document.getElementById('only-multi-attempt').addEventListener('change', renderStudentTrend);
     document.getElementById('trend-student-select').addEventListener('change', drawSelectedStudentChart);
 
-    // ==================== 匯出 CSV（總成績 / 逐題明細） ====================
+    // ==================== 匯出 CSV（總成績 / 逐題明細，依目前排序匯出） ====================
     document.getElementById('btn-export').addEventListener('click', () => {
       const headers = [
         '提交時間', '年級', '範疇', '測驗代碼', '測驗名稱', '單元名稱', '班別', '學號', '姓名',
@@ -1724,7 +2270,7 @@
         '初階答對題數', '初階題數',
         '中階答對題數', '中階題數',
         '高階/星級/特階答對題數', '高階/星級/特階題數',
-        '用時(秒)', '含逐題明細題數'
+        '用時(秒)', '含逐題明細題數', '異常狀態', '異常說明'
       ];
       const rows = filteredRecords.map(r => [
         r.createdAt.toLocaleString('zh-HK'),
@@ -1734,7 +2280,8 @@
         r.easyCorrect, r.easyTotal,
         r.mediumCorrect, r.mediumTotal,
         r.hardCorrect, r.hardTotal,
-        r.durationSeconds, r.details.length
+        r.durationSeconds, r.details.length,
+        getAnomalyStatusText(r.id), getAnomalyDetailText(r.id)
       ]);
       downloadCsv(`測驗成績_${schoolKey}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
     });
@@ -1743,11 +2290,12 @@
       const detailRows = [];
       for (const r of filteredRecords) {
         if (!r.details || r.details.length === 0) continue;
+        const aStatus = getAnomalyStatusText(r.id);
         r.details.forEach((item, idx) => {
           detailRows.push([
             r.createdAt.toLocaleString('zh-HK'),
             r.grade, r.topic, r.quizId, r.quizTitle, r.unitTitle,
-            r.className, r.studentNo, r.studentName,
+            r.className, r.studentNo, r.studentName, aStatus,
             item.qNo ?? (idx + 1),
             formatLevelLabel(item.level),
             item.questionText || '',
@@ -1765,7 +2313,7 @@
       }
       const headers = [
         '提交時間', '年級', '範疇', '測驗代碼', '測驗名稱', '單元名稱',
-        '班別', '學號', '姓名', '題號', '難度', '題目/題型',
+        '班別', '學號', '姓名', '異常狀態', '題號', '難度', '題目/題型',
         '學生作答', '正確答案', '是否答對', '嘗試次數', '單題用時(秒)'
       ];
       downloadCsv(`逐題作答明細_${schoolKey}_${new Date().toISOString().slice(0, 10)}.csv`, headers, detailRows);
@@ -1849,6 +2397,83 @@
       }
     });
 
+    // ==================== 排序與異常門檻事件 ====================
+    document.getElementById('sort-mode').addEventListener('change', (e) => {
+      setSortMode(e.target.value);
+    });
+
+    document.getElementById('btn-sort-class-no').addEventListener('click', () => {
+      setSortMode('class_no_asc');
+    });
+
+    document.getElementById('btn-sort-student-no').addEventListener('click', () => {
+      setSortMode(currentSortMode === 'student_no_asc' ? 'student_no_desc' : 'student_no_asc');
+    });
+
+    document.getElementById('btn-sort-anomaly').addEventListener('click', () => {
+      setSortMode(currentSortMode === 'anomaly_first' ? 'time_desc' : 'anomaly_first');
+    });
+
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.sortCol;
+        if (col === 'time') {
+          setSortMode(currentSortMode === 'time_desc' ? 'time_asc' : 'time_desc');
+        } else if (col === 'class') {
+          setSortMode('class_no_asc');
+        } else if (col === 'student_no') {
+          setSortMode(currentSortMode === 'student_no_asc' ? 'student_no_desc' : 'student_no_asc');
+        } else if (col === 'pct') {
+          setSortMode(currentSortMode === 'pct_desc' ? 'pct_asc' : 'pct_desc');
+        } else if (col === 'duration') {
+          setSortMode('duration_asc');
+        } else if (col === 'anomaly') {
+          setSortMode(currentSortMode === 'anomaly_first' ? 'time_desc' : 'anomaly_first');
+        }
+      });
+    });
+
+    document.getElementById('stat-anomaly-card').addEventListener('click', () => {
+      const f1 = document.getElementById('filter-anomaly');
+      const f2 = document.getElementById('analytics-filter-anomaly');
+      const next = f1.value === 'any' ? '' : 'any';
+      f1.value = next;
+      f2.value = next;
+      applyFilters();
+    });
+
+    document.getElementById('btn-toggle-anomaly-cfg').addEventListener('click', () => {
+      document.getElementById('anomaly-config-panel').classList.toggle('hidden');
+    });
+
+    function onAnomalyCfgChange() {
+      const minSec = Math.max(0.2, Math.min(10, Number(document.getElementById('cfg-min-sec-per-q').value) || DEFAULT_ANOMALY_CFG.minSecPerQ));
+      const zPct = Math.max(10, Math.min(100, Number(document.getElementById('cfg-zero-sec-pct').value) || DEFAULT_ANOMALY_CFG.zeroSecPct));
+      const dupMin = Math.max(1, Math.min(60, Number(document.getElementById('cfg-dup-minutes').value) || DEFAULT_ANOMALY_CFG.dupMinutes));
+      anomalyCfg = {
+        minSecPerQ: minSec,
+        zeroSecPct: zPct,
+        dupMinutes: dupMin,
+        enableFastGuess: document.getElementById('cfg-enable-fast-guess').checked,
+        enableConsistency: document.getElementById('cfg-enable-consistency').checked
+      };
+      saveAnomalyCfg(anomalyCfg);
+      recomputeAnomalies();
+      applyFilters();
+    }
+
+    ['cfg-min-sec-per-q', 'cfg-zero-sec-pct', 'cfg-dup-minutes', 'cfg-enable-fast-guess', 'cfg-enable-consistency'].forEach(id => {
+      document.getElementById(id).addEventListener('change', onAnomalyCfgChange);
+    });
+
+    document.getElementById('btn-reset-anomaly-cfg').addEventListener('click', () => {
+      anomalyCfg = { ...DEFAULT_ANOMALY_CFG };
+      syncAnomalyCfgInputs();
+      saveAnomalyCfg(anomalyCfg);
+      recomputeAnomalies();
+      applyFilters();
+    });
+
     // ==================== 雙向同步篩選器事件 ====================
     function bindSyncedFilter(id1, id2, afterChange) {
       const el1 = document.getElementById(id1);
@@ -1870,6 +2495,7 @@
     bindSyncedFilter('filter-quiz', 'analytics-filter-quiz', () => refreshUnitOptions(''));
     bindSyncedFilter('filter-unit', 'analytics-filter-unit');
     bindSyncedFilter('filter-class', 'analytics-filter-class');
+    bindSyncedFilter('filter-anomaly', 'analytics-filter-anomaly');
 
     document.getElementById('filter-search').addEventListener('input', applyFilters);
     document.getElementById('btn-fetch-db').addEventListener('click', loadRecords);
